@@ -12,15 +12,19 @@ async function legacyHash(snapshot) {
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return [...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('');
 }
+const activeMode=!location.hash.slice(1)&&!new URLSearchParams(location.search).get('boda');
 let state={live:false,listId:'',event:'',gifts:[],purchased:new Set(),online:false,privatePreview:false};
 function showFirebaseGifts(gifts, options={}) {
   if (!Array.isArray(gifts)) return;
   state.gifts=gifts;
+  if(options.event)state.event=options.event;
   state.live=true;
   state.privatePreview=true;
   state.online=false;
   render();
-  $('purchaseNotice').textContent=options.published
+  $('purchaseNotice').textContent=options.activeMode
+    ? (options.published?'Lista sincronizada para invitados.':'Regalos de tu boda activa en Mi Gran Día.')
+    : options.published
     ? 'Regalos guardados. Verificando la actualización pública…'
     : 'Regalos guardados en Mi Gran Día. Vista de administración; la sincronización pública está pendiente.';
 }
@@ -86,8 +90,13 @@ async function purchase(giftId) {
   finally{state.online=true;render();}
 }
 // Authentication is initialized once, independently of link resolution.
-const authReady=import('./public-editor.js?v=11').then(editor=>{
+const authReady=import('./public-editor.js?v=12').then(editor=>{
   editor.initWishlistPublicEditor((gifts,options)=>{
+    if(options?.reset){
+      if(activeMode){state.gifts=[];state.event='';state.listId='';state.online=false;state.privatePreview=false;state.purchased.clear();render();$('purchaseNotice').textContent='Inicia sesión para ver los regalos de tu boda activa.';}
+      else if(state.privatePreview){state.gifts=[];state.privatePreview=false;state.online=false;render();if(state.listId)void (state.live?refreshList():refreshLegacy()).catch(()=>{});}
+      return;
+    }
     showFirebaseGifts(gifts,options);
     if(options?.published && state.listId){
       void refreshList().catch(()=>{
@@ -115,7 +124,8 @@ async function main() {
   let id=parseWishlistLiveShare(fragment);
   if(!friendlySlug && !fragment){
     render();
-    $('purchaseNotice').textContent='Abre el enlace de una boda para ver sus regalos. Puedes iniciar sesión desde Mi cuenta.';
+    $('purchaseNotice').textContent='Inicia sesión para ver los regalos de tu boda activa.';
+    void authReady.then(editor=>editor?.setWishlistPublicContext('',{activeMode:true}));
     return;
   }
   if(friendlySlug && !fragment){
