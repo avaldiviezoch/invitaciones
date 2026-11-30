@@ -18,6 +18,7 @@ let legacyListId='';
 let legacySnapshot=[];
 let currentPublicId='';
 let activeMode=false;
+let publishedIds=new Set(),canonicalList='',purchaseOnline=false;
 let purchased=new Set(),purchaseTimer=null,purchaseRead=0,resetting=new Set();
 async function refreshPurchases(){
   if(!context)return;
@@ -27,11 +28,12 @@ async function refreshPurchases(){
     const response=await fetch(new URL('/api/list?list='+id,API),{cache:'no-store',signal:AbortSignal.timeout(10000)});
     const result=await response.json();
     if(generation!==epoch||read!==purchaseRead)return;
-    if(response.status===404){purchased.clear();}
-    else if(response.ok&&result.ok&&Array.isArray(result.purchased)){purchased=new Set(result.purchased);}
-    else return;
+    canonicalList=id;
+    if(response.status===404){purchased.clear();publishedIds.clear();purchaseOnline=false;}
+    else if(response.ok&&result.ok&&Array.isArray(result.purchased)){purchased=new Set(result.purchased);publishedIds=new Set((result.gifts||[]).map(g=>g.id));purchaseOnline=true;}
+    else {purchaseOnline=false;}
     renderManage();notify(items,{published:false});
-  }catch{}
+  }catch{if(generation===epoch&&read===purchaseRead){purchaseOnline=false;notify(items,{published:false});}}
 }
 async function restoreAvailability(id){
   if(!context||!auth.currentUser||!weddingCapabilities(context.role).canEdit||resetting.has(id))return;
@@ -51,7 +53,7 @@ async function restoreAvailability(id){
 }
 function notify(gifts,options={}){
   if(!context)return;
-  onUpdated(gifts,{...options,event:context.name,activeMode,purchased:[...purchased]});
+  onUpdated(gifts,{...options,event:context.name,activeMode,purchased:[...purchased],listId:canonicalList,publishedIds:[...publishedIds],purchaseOnline});
 }
 function validUrl(value) {
   try { const u=new URL(String(value||''));return ['http:','https:'].includes(u.protocol)?u.href:''; }
@@ -185,7 +187,7 @@ function openForm(item=null) {
   $('editorDialog').showModal();
 }
 async function activate(user) {
-  const token=++epoch;unsubscribe();unsubscribe=()=>{};clearInterval(purchaseTimer);purchaseTimer=null;purchased.clear();resetting.clear();purchaseRead++;context=null;items=[];syncMode();
+  const token=++epoch;unsubscribe();unsubscribe=()=>{};clearInterval(purchaseTimer);purchaseTimer=null;purchased.clear();publishedIds.clear();canonicalList='';purchaseOnline=false;resetting.clear();purchaseRead++;context=null;items=[];syncMode();
   onUpdated(null,{reset:true,activeMode});
   if(!user)return;
   if(!activeMode && !currentPublicId && !legacyListId)return;
@@ -237,6 +239,7 @@ async function activate(user) {
     },()=>ui('No se pudo sincronizar Mi Gran Día.'));
   }catch(error){if(token===epoch)ui('No se pudo comprobar el acceso: '+(error?.message||'Inténtalo otra vez.'));}
 }
+export function refreshWishlistPurchaseStatus(){return refreshPurchases();}
 export function setWishlistPublicContext(liveId,options={}) {
   activeMode=Boolean(options.activeMode);
   currentPublicId=liveId;
