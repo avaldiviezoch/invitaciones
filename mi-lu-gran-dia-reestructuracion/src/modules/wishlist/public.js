@@ -17,6 +17,7 @@ let state={live:false,listId:'',event:'',gifts:[],purchased:new Set(),online:fal
 function showFirebaseGifts(gifts, options={}) {
   if (!Array.isArray(gifts)) return;
   state.gifts=gifts;
+  if(Array.isArray(options.purchased))state.purchased=new Set(options.purchased);
   if(options.event)state.event=options.event;
   state.live=true;
   state.privatePreview=true;
@@ -90,7 +91,7 @@ async function purchase(giftId) {
   finally{state.online=true;render();}
 }
 // Authentication is initialized once, independently of link resolution.
-const authReady=import('./public-editor.js?v=12').then(editor=>{
+const authReady=import('./public-editor.js?v=13').then(editor=>{
   editor.initWishlistPublicEditor((gifts,options)=>{
     if(options?.reset){
       if(activeMode){state.gifts=[];state.event='';state.listId='';state.online=false;state.privatePreview=false;state.purchased.clear();render();$('purchaseNotice').textContent='Inicia sesión para ver los regalos de tu boda activa.';}
