@@ -1,3 +1,9 @@
+## 2026-11-29 — DEV: Wishlist independiente y boda activa
+
+- La ruta sin identificador público carga la boda activa del usuario autenticado mediante el adaptador existente, exige permiso de edición y lee la misma clave Wishlist del planificador; no publica automáticamente datos privados.
+- Suscripción existente para cambios de regalos; limpieza de vista privada al cerrar sesión o cambiar contexto. Publicación para invitados mediante acción explícita existente. Sin cambios de esquema, reglas, credenciales ni producción.
+- Sintaxis comprobada; pendiente validar sesión y sincronización real con el usuario.
+
 ## 2026-11-29 — DEV: acceso Google en Wishlist pública
 
 - Inicialización de autenticación independiente de la resolución de enlaces y carga de regalos; contexto de boda asignado posteriormente con los permisos existentes.
