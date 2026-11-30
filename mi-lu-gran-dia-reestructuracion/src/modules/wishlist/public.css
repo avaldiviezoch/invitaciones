@@ -53,7 +53,7 @@ h3{font:500 18px/1.22 Georgia,serif;margin:0;overflow-wrap:anywhere}
 .editor-top h2{font:400 21px Georgia,serif;margin:0}
 .editor-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #e9e2df;font-size:12px}
 .editor-item span{overflow-wrap:anywhere}
-.editor-item>div{display:flex;gap:5px;flex:0 0 auto}
+.editor-item>div{display:flex;gap:5px;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end}
 .editor-item button{border:1px solid #e4dadd;border-radius:8px;padding:7px 8px;background:#fff;color:#916e76;cursor:pointer;font-size:10px}
 .auth-email-form{margin-top:17px;padding-top:16px;border-top:1px solid #eee8e3}
 .auth-identity{margin:5px 0 13px;color:#7a7471;font-size:12px}
