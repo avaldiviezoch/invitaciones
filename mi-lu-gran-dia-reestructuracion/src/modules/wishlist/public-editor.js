@@ -35,11 +35,11 @@ async function refreshPurchases(){
     renderManage();notify(items,{published:false});
   }catch{if(generation===epoch&&read===purchaseRead){purchaseOnline=false;notify(items,{published:false});}}
 }
-async function restoreAvailability(id){
+export async function restoreAvailability(id){
   if(!context||!auth.currentUser||!weddingCapabilities(context.role).canEdit||resetting.has(id))return;
   if(!confirm('¿Volver a poner este regalo disponible para los invitados?'))return;
   const selected=context,user=auth.currentUser,generation=epoch;
-  resetting.add(id);renderManage();
+  resetting.add(id);renderManage();notify(items);
   try{
     const list=await wishlistPublicId(selected.id),token=await user.getIdToken();
     if(generation!==epoch)return;
@@ -49,11 +49,11 @@ async function restoreAvailability(id){
     if(!response.ok||!result.ok)throw Error(response.status===404?'El servicio aún no permite restaurar disponibilidad o el regalo no está publicado.':result.error||'No se pudo restaurar la disponibilidad.');
     purchaseRead++;purchased.delete(id);notify(items,{published:false});ui('Regalo disponible nuevamente.');
   }catch(error){if(generation===epoch)ui(error.message||'No se pudo restaurar la disponibilidad.');}
-  finally{if(generation===epoch){resetting.delete(id);renderManage();}}
+  finally{if(generation===epoch){resetting.delete(id);renderManage();notify(items);}}
 }
 function notify(gifts,options={}){
   if(!context)return;
-  onUpdated(gifts,{...options,event:context.name,activeMode,purchased:[...purchased],listId:canonicalList,publishedIds:[...publishedIds],purchaseOnline});
+  onUpdated(gifts,{...options,event:context.name,activeMode,purchased:[...purchased],listId:canonicalList,publishedIds:[...publishedIds],purchaseOnline,restoring:[...resetting]});
 }
 function validUrl(value) {
   try { const u=new URL(String(value||''));return ['http:','https:'].includes(u.protocol)?u.href:''; }
