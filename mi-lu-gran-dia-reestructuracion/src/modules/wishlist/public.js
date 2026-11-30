@@ -85,13 +85,37 @@ async function purchase(giftId) {
   }catch{ $('purchaseNotice').textContent='No se pudo registrar la compra. Inténtalo de nuevo.'; }
   finally{state.online=true;render();}
 }
+// Authentication is initialized once, independently of link resolution.
+const authReady=import('./public-editor.js?v=10').then(editor=>{
+  editor.initWishlistPublicEditor((gifts,options)=>{
+    showFirebaseGifts(gifts,options);
+    if(options?.published && state.listId){
+      void refreshList().catch(()=>{
+        $('purchaseNotice').textContent='Guardado en Mi Gran Día, pero no se pudo verificar la publicación pública.';
+      });
+    }
+  });
+  $('authAction').disabled=false;
+  $('authGoogle').disabled=false;
+  $('authEmailForm').querySelector('button[type=submit]').disabled=false;
+  return editor;
+}).catch(error=>{
+  $('authAction').disabled=false;
+  $('authAction').onclick=()=>{
+    if(!$('authDialog').open)$('authDialog').showModal();
+    $('authFeedback').textContent='No se pudo cargar el ingreso. Actualiza la página e inténtalo nuevamente.';
+  };
+  $('authClose').onclick=()=>$('authDialog').close();
+  console.warn('Wishlist Firebase initialization failed',error);
+  return null;
+});
 async function main() {
   const fragment=location.hash.slice(1);
   const friendlySlug=new URLSearchParams(location.search).get('boda')||'';
   let id=parseWishlistLiveShare(fragment);
   if(friendlySlug && !fragment){
     if(!/^[a-z0-9-]{2,90}$/.test(friendlySlug)) throw new Error('El enlace de boda no es válido.');
-    const response=await fetch(new URL('/api/resolve?slug='+encodeURIComponent(friendlySlug),LIVE_API),{headers:{Accept:'application/json'}});
+    const response=await fetch(new URL('/api/resolve?slug='+encodeURIComponent(friendlySlug),LIVE_API),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)});
     const data=await response.json().catch(()=>({}));
     if(!response.ok||!data.ok||!/^[a-f0-9]{64}$/.test(data.list||'')) throw new Error('No se encontró la lista de regalos. Comprueba que esté publicada.');
     id=data.list;
@@ -105,20 +129,7 @@ async function main() {
       state.online=false;render();
       $('purchaseNotice').textContent='No se pudo cargar la lista actual. Verifica que el servicio de Wishlist esté activo.';
     });
-    try {
-      const editor=await import('./public-editor.js?v=9');
-      editor.initWishlistPublicEditor(id,(gifts,options)=>{
-        showFirebaseGifts(gifts,options);
-        if(options?.published){
-          void refreshList().catch(()=>{
-            $('purchaseNotice').textContent='Guardado en Mi Gran Día, pero no se pudo verificar la publicación pública.';
-          });
-        }
-      });
-    } catch(error) {
-      $('purchaseNotice').textContent='El inicio de sesión no se pudo cargar. Actualiza la página e inténtalo de nuevo.';
-      console.warn('Wishlist Firebase initialization failed',error);
-    }
+    void authReady.then(editor=>editor?.setWishlistPublicContext(id));
     await load;
   }else{
     let legacyGifts=[];
@@ -131,22 +142,8 @@ async function main() {
       $('error').textContent=error.message||'Enlace no válido';
       return;
     }
-    // Load the Firebase editor immediately without waiting on either Worker.
     if(legacyGifts.length){
-      try {
-        const editor=await import('./public-editor.js?v=9');
-        editor.initWishlistPublicEditor('',(gifts,options)=>{
-          showFirebaseGifts(gifts,options);
-          if(options?.published){
-            void refreshList().catch(()=>{
-              $('purchaseNotice').textContent='Guardado en Mi Gran Día, pero no se pudo verificar la publicación pública.';
-            });
-          }
-        },{legacyListId:state.listId,legacyGifts});
-      } catch(error) {
-        $('purchaseNotice').textContent='El inicio de sesión no se pudo cargar. Actualiza la página e inténtalo de nuevo.';
-        console.warn('Wishlist Firebase legacy login failed',error);
-      }
+      void authReady.then(editor=>editor?.setWishlistPublicContext('',{legacyListId:state.listId,legacyGifts}));
     }
     // A previous URL may now have a live published alias. Try it without
     // blocking authentication and preserve its original card data on failure.
