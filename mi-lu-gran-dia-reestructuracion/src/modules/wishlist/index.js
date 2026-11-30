@@ -22,7 +22,23 @@ const wishlistState = { items: [], context: null, saving: false };
 let unsubscribeWishlist = () => {};
 let lifecycleToken = 0;
 let purchaseTimer=null,purchaseRead=0;
-let purchased=new Set();
+let purchased=new Set(),restoring=new Set();
+async function restoreGift(root,id){
+  const context=wishlistState.context,user=auth.currentUser,token=lifecycleToken;
+  if(!context?.id||!user||!canEditWishlist()||restoring.has(id))return;
+  if(!confirm('¿Volver a poner este regalo disponible para los invitados?'))return;
+  restoring.add(id);renderCards(root);
+  try{
+    const list=await wishlistPublicId(context.id),idToken=await user.getIdToken();
+    if(token!==lifecycleToken)return;
+    const response=await fetch(new URL('/api/purchase/reset',PUBLIC_API),{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+idToken},body:JSON.stringify({weddingId:context.id,list,id}),signal:AbortSignal.timeout(12000)});
+    const result=await response.json().catch(()=>({}));
+    if(token!==lifecycleToken)return;
+    if(!response.ok||!result.ok)throw Error(result.error||'No se pudo restaurar ('+response.status+').');
+    purchaseRead++;purchased.delete(id);setSaveStatus(root,'Regalo disponible nuevamente.');
+  }catch(error){if(token===lifecycleToken)setSaveStatus(root,error.message||'No se pudo restaurar la disponibilidad.');}
+  finally{if(token===lifecycleToken){restoring.delete(id);renderCards(root);}}
+}
 async function refreshPurchased(root){
   const context=wishlistState.context,token=lifecycleToken,read=++purchaseRead;
   if(!context?.id)return;
@@ -138,6 +154,11 @@ function renderCards(root) {
     actions.append(link);
     if (canEditWishlist()) actions.append(remove);
     body.append(actions);
+    if(canEditWishlist()&&purchased.has(item.id)){
+      const restore=element('button','wishlist-restore',restoring.has(item.id)?'Restaurando…':'Volver a disponible');
+      restore.type='button';restore.disabled=restoring.has(item.id)||wishlistState.saving;
+      restore.onclick=()=>void restoreGift(root,item.id);body.append(restore);
+    }
     card.append(media, body);
     container.append(card);
   });
@@ -484,7 +505,7 @@ export async function mountWishlist(context) {
 }
 export function destroyWishlist() {
   lifecycleToken++;
-  clearInterval(purchaseTimer);purchaseTimer=null;purchaseRead++;purchased.clear();
+  clearInterval(purchaseTimer);purchaseTimer=null;purchaseRead++;purchased.clear();restoring.clear();
   unsubscribeWishlist();
   unsubscribeWishlist = () => {};
   const root = document.querySelector(rootSelector);
