@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV: habilitar compras en Wishlist autenticada V16
+
+- La vista de administración conserva los regalos de Firebase y obtiene del Worker el identificador canónico, estado de conexión y regalos publicados. Solo permite marcar productos publicados y disponibles; evita solicitudes simultáneas y refresca estados sin sustituir la lista privada.
+- Sin cambios del Worker, datos o producción. Sintaxis comprobada; prueba real pendiente.
+
 ## 2026-11-29 — DEV: estado de compra compartido Wishlist V15
 
 - Mi Gran Día consulta los IDs comprados de la lista publicada al montar y cada 30 s con pestaña visible; marca de agua sobre la imagen y limpieza al desmontar.
