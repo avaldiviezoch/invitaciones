@@ -92,3 +92,5 @@ h3{font:500 18px/1.22 Georgia,serif;margin:0;overflow-wrap:anywhere}
 
 .wishlist-copyright{margin:7px 0 0;text-align:center;color:#aca5a2;font-size:9px;line-height:1.4;letter-spacing:.055em}
 .wishlist-copyright[hidden]{display:none}
+
+.gift-actions .restore-button{grid-column:1/-1;width:100%;background:#f4f7f1;color:#43583b;border-color:#b1bca6}.gift-actions .restore-button:disabled{opacity:.55}
