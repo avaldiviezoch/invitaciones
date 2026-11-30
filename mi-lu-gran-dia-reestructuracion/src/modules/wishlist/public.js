@@ -86,7 +86,7 @@ async function purchase(giftId) {
   finally{state.online=true;render();}
 }
 // Authentication is initialized once, independently of link resolution.
-const authReady=import('./public-editor.js?v=10').then(editor=>{
+const authReady=import('./public-editor.js?v=11').then(editor=>{
   editor.initWishlistPublicEditor((gifts,options)=>{
     showFirebaseGifts(gifts,options);
     if(options?.published && state.listId){
@@ -103,7 +103,7 @@ const authReady=import('./public-editor.js?v=10').then(editor=>{
   $('authAction').disabled=false;
   $('authAction').onclick=()=>{
     if(!$('authDialog').open)$('authDialog').showModal();
-    $('authFeedback').textContent='No se pudo cargar el ingreso. Actualiza la página e inténtalo nuevamente.';
+    $('authFeedback').textContent='No se pudo cargar el ingreso: '+(error?.message||'error desconocido')+'. Actualiza la página.';
   };
   $('authClose').onclick=()=>$('authDialog').close();
   console.warn('Wishlist Firebase initialization failed',error);
@@ -113,6 +113,11 @@ async function main() {
   const fragment=location.hash.slice(1);
   const friendlySlug=new URLSearchParams(location.search).get('boda')||'';
   let id=parseWishlistLiveShare(fragment);
+  if(!friendlySlug && !fragment){
+    render();
+    $('purchaseNotice').textContent='Abre el enlace de una boda para ver sus regalos. Puedes iniciar sesión desde Mi cuenta.';
+    return;
+  }
   if(friendlySlug && !fragment){
     if(!/^[a-z0-9-]{2,90}$/.test(friendlySlug)) throw new Error('El enlace de boda no es válido.');
     const response=await fetch(new URL('/api/resolve?slug='+encodeURIComponent(friendlySlug),LIVE_API),{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)});
