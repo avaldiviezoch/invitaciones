@@ -17,6 +17,11 @@ let onUpdated=()=>{};
 let legacyListId='';
 let legacySnapshot=[];
 let currentPublicId='';
+let activeMode=false;
+function notify(gifts,options={}){
+  if(!context)return;
+  onUpdated(gifts,{...options,event:context.name,activeMode});
+}
 function validUrl(value) {
   try { const u=new URL(String(value||''));return ['http:','https:'].includes(u.protocol)?u.href:''; }
   catch{return '';}
@@ -111,7 +116,7 @@ async function save(next) {
       ui('Guardado en Mi Gran Día. '+error.message);
     }
     renderManage();
-    onUpdated(items,{published});
+    notify(items,{published});
     $('editorForm').reset();
     if ($('editorDialog').open) $('editorDialog').close();
     $('editorItemId').value='';
@@ -146,8 +151,9 @@ function openForm(item=null) {
 }
 async function activate(user) {
   const token=++epoch;unsubscribe();unsubscribe=()=>{};context=null;items=[];syncMode();
+  onUpdated(null,{reset:true,activeMode});
   if(!user)return;
-  if(!currentPublicId && !legacyListId)return;
+  if(!activeMode && !currentPublicId && !legacyListId)return;
   ui('Comprobando permisos de tu boda…');
   try{
     const [weddings,storage]=await Promise.all([
@@ -157,11 +163,12 @@ async function activate(user) {
     if(token!==epoch)return;
     planner=storage;
     const {readPlannerStorageKey,subscribePlannerStorageKey}=storage;
-    const contexts=await weddings.listWeddingContexts(user);
+    const contexts=activeMode ? [await weddings.loadActiveWeddingContext(user)].filter(Boolean) : await weddings.listWeddingContexts(user);
     if(token!==epoch)return;
     const matches=[];
     for(const item of contexts){
       if(!weddingCapabilities(item.role).canEdit)continue;
+      if(activeMode){matches.push({context:item});continue;}
       if(!legacyListId){
         if(await wishlistPublicId(item.id)===currentPublicId)matches.push({ context:item });
       }else{
@@ -181,19 +188,21 @@ async function activate(user) {
         : 'No se pudo vincular este enlace con una boda donde tengas permiso de edición.');
       syncMode();return;
     }
-    context=matches[0].context;
-    items=matches[0].gifts||normalized(await readPlannerStorageKey(context,STORAGE_KEY));
+    const selected=matches[0].context;
+    const loaded=matches[0].gifts||normalized(await readPlannerStorageKey(selected,STORAGE_KEY));
     if(token!==epoch)return;
-    syncMode();renderManage();onUpdated(items,{published:false});
+    context=selected;items=loaded;
+    syncMode();renderManage();notify(items,{published:false});
     text('purchaseNotice','');
     ui('Puedes agregar, editar o quitar regalos. Se guardarán en Mi Gran Día.');
     unsubscribe=subscribePlannerStorageKey(context,STORAGE_KEY,value=>{
       if(token!==epoch||busy)return;
-      items=normalized(value);renderManage();onUpdated(items,{published:false});
+      items=normalized(value);renderManage();notify(items,{published:false});
     },()=>ui('No se pudo sincronizar Mi Gran Día.'));
   }catch(error){if(token===epoch)ui('No se pudo comprobar el acceso: '+(error?.message||'Inténtalo otra vez.'));}
 }
 export function setWishlistPublicContext(liveId,options={}) {
+  activeMode=Boolean(options.activeMode);
   currentPublicId=liveId;
   legacyListId=String(options.legacyListId||'');
   legacySnapshot=Array.isArray(options.legacyGifts)?options.legacyGifts:[];
@@ -216,8 +225,8 @@ export function initWishlistPublicEditor(updated) {
   $('editorResync').onclick=async()=>{
     if(!context||busy)return;
     ui('Sincronizando lista pública…');
-    try{await publish(items);ui('Enlace público actualizado.');onUpdated(items,{published:true});}
-    catch(error){ui('Guardado en Mi Gran Día. '+(error.message||'No se pudo sincronizar.'));onUpdated(items,{published:false});}
+    try{await publish(items);ui('Enlace público actualizado.');notify(items,{published:true});}
+    catch(error){ui('Guardado en Mi Gran Día. '+(error.message||'No se pudo sincronizar.'));notify(items,{published:false});}
   };
   $('authGoogle').onclick=async()=>{
     const button=$('authGoogle');
