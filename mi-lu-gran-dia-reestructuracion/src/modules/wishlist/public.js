@@ -14,10 +14,11 @@ async function legacyHash(snapshot) {
 }
 const activeMode=!location.hash.slice(1)&&!new URLSearchParams(location.search).get('boda');
 let state={live:false,listId:'',event:'',gifts:[],purchased:new Set(),online:false,privatePreview:false,publishedIds:new Set()};
-let purchasePending=false,viewEpoch=0;
+let purchasePending=false,viewEpoch=0,restoring=new Set();
 function showFirebaseGifts(gifts, options={}) {
   if (!Array.isArray(gifts)) return;
   state.gifts=gifts;
+  restoring=new Set(options.restoring||[]);
   if(Array.isArray(options.purchased))state.purchased=new Set(options.purchased);
   if(options.event)state.event=options.event;
   state.live=true;
@@ -59,7 +60,12 @@ function render() {
     button.type='button';button.disabled=isBought||!state.online||purchasePending||(state.privatePreview&&!state.publishedIds.has(id));
     if(!isBought&&state.privatePreview&&!state.publishedIds.has(id))button.title='Sincroniza la lista para habilitar las compras de este regalo.';
     button.onclick=()=>void purchase(id);
-    actions.append(link,button);body.append(actions);card.append(media,body);host.append(card);
+    actions.append(link,button);
+    if(isBought&&state.privatePreview){
+      const restore=node('button','purchase-button restore-button',restoring.has(id)?'Restaurando…':'Volver a disponible');
+      restore.type='button';restore.disabled=restoring.has(id);restore.onclick=()=>void authReady.then(editor=>editor?.restoreAvailability(id));actions.append(restore);
+    }
+    body.append(actions);card.append(media,body);host.append(card);
   });
 }
 async function refreshList() {
@@ -98,7 +104,7 @@ async function purchase(giftId) {
   finally{purchasePending=false;if(generation===viewEpoch)render();}
 }
 // Authentication is initialized once, independently of link resolution.
-const authReady=import('./public-editor.js?v=14').then(editor=>{
+const authReady=import('./public-editor.js?v=15').then(editor=>{
   editor.initWishlistPublicEditor((gifts,options)=>{
     if(options?.reset){
       viewEpoch++;state.publishedIds.clear();
@@ -189,7 +195,9 @@ async function main() {
     void (state.live?refreshList():refreshLegacy()).catch(()=>{state.online=false;render();});
   });
   document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden)void(state.live?refreshList():refreshLegacy()).catch(()=>{state.online=false;render();});
+    if(document.hidden)return;
+    if(state.privatePreview){void authReady.then(editor=>editor?.refreshWishlistPurchaseStatus());return;}
+    void(state.live?refreshList():refreshLegacy()).catch(()=>{state.online=false;render();});
   });
 }
 void main().catch(error=>{ $('error').hidden=false;$('error').textContent=error.message||'No se pudo abrir la lista.'; });
