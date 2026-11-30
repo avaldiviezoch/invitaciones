@@ -13,7 +13,8 @@ async function legacyHash(snapshot) {
   return [...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('');
 }
 const activeMode=!location.hash.slice(1)&&!new URLSearchParams(location.search).get('boda');
-let state={live:false,listId:'',event:'',gifts:[],purchased:new Set(),online:false,privatePreview:false};
+let state={live:false,listId:'',event:'',gifts:[],purchased:new Set(),online:false,privatePreview:false,publishedIds:new Set()};
+let purchasePending=false,viewEpoch=0;
 function showFirebaseGifts(gifts, options={}) {
   if (!Array.isArray(gifts)) return;
   state.gifts=gifts;
@@ -21,9 +22,11 @@ function showFirebaseGifts(gifts, options={}) {
   if(options.event)state.event=options.event;
   state.live=true;
   state.privatePreview=true;
-  state.online=false;
+  if(options.listId)state.listId=options.listId;
+  state.publishedIds=new Set(options.publishedIds||[]);
+  state.online=Boolean(options.purchaseOnline&&state.listId);
   render();
-  $('purchaseNotice').textContent=options.activeMode
+  $('purchaseNotice').textContent=state.online?'':options.activeMode
     ? (options.published?'Lista sincronizada para invitados.':'Regalos de tu boda activa en Mi Gran Día.')
     : options.published
     ? 'Regalos guardados. Verificando la actualización pública…'
@@ -53,7 +56,8 @@ function render() {
     const actions=node('div','gift-actions');
     const link=node('a','link','Ir al regalo ↗');link.href=gift.url;link.target='_blank';link.rel='noopener noreferrer';
     const button=node('button','purchase-button',isBought?'✓ Regalo comprado':'Marcar como comprado');
-    button.type='button';button.disabled=isBought||!state.online;
+    button.type='button';button.disabled=isBought||!state.online||purchasePending||(state.privatePreview&&!state.publishedIds.has(id));
+    if(!isBought&&state.privatePreview&&!state.publishedIds.has(id))button.title='Sincroniza la lista para habilitar las compras de este regalo.';
     button.onclick=()=>void purchase(id);
     actions.append(link,button);body.append(actions);card.append(media,body);host.append(card);
   });
@@ -76,34 +80,34 @@ async function refreshLegacy() {
   if($('purchaseNotice').textContent.includes('registro de compras'))$('purchaseNotice').textContent='';
 }
 async function purchase(giftId) {
-  if(!state.online||state.purchased.has(giftId))return;
+  if(!state.online||purchasePending||state.purchased.has(giftId)||(state.privatePreview&&!state.publishedIds.has(giftId)))return;
   if(!confirm('¿Confirmas que ya compraste este regalo? Los demás invitados lo verán como comprado.'))return;
-  state.online=false;render();
+  const generation=viewEpoch;
+  purchasePending=true;render();
   const endpoint=new URL('/api/purchase',state.live?LIVE_API:LEGACY_API);
   const body=state.live?{list:state.listId,id:giftId}:{list:state.listId,index:Number(giftId)};
   try {
-    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(12000)});
     const result=await response.json().catch(()=>({}));
     if(!response.ok||!result.ok)throw new Error(result.error||'Error al registrar');
+    if(generation!==viewEpoch)return;
     state.purchased.add(giftId);
+    if(state.privatePreview)void authReady.then(editor=>editor?.refreshWishlistPurchaseStatus());
     $('purchaseNotice').textContent='¡Gracias! El regalo quedó marcado como comprado.';
-  }catch{ $('purchaseNotice').textContent='No se pudo registrar la compra. Inténtalo de nuevo.'; }
-  finally{state.online=true;render();}
+  }catch{ if(generation===viewEpoch)$('purchaseNotice').textContent='No se pudo registrar la compra. Inténtalo de nuevo.'; }
+  finally{purchasePending=false;if(generation===viewEpoch)render();}
 }
 // Authentication is initialized once, independently of link resolution.
-const authReady=import('./public-editor.js?v=13').then(editor=>{
+const authReady=import('./public-editor.js?v=14').then(editor=>{
   editor.initWishlistPublicEditor((gifts,options)=>{
     if(options?.reset){
+      viewEpoch++;state.publishedIds.clear();
       if(activeMode){state.gifts=[];state.event='';state.listId='';state.online=false;state.privatePreview=false;state.purchased.clear();render();$('purchaseNotice').textContent='Inicia sesión para ver los regalos de tu boda activa.';}
       else if(state.privatePreview){state.gifts=[];state.privatePreview=false;state.online=false;render();if(state.listId)void (state.live?refreshList():refreshLegacy()).catch(()=>{});}
       return;
     }
     showFirebaseGifts(gifts,options);
-    if(options?.published && state.listId){
-      void refreshList().catch(()=>{
-        $('purchaseNotice').textContent='Guardado en Mi Gran Día, pero no se pudo verificar la publicación pública.';
-      });
-    }
+    // El editor conserva Firebase como fuente de regalos y consulta por separado el estado publicado.
   });
   $('authAction').disabled=false;
   $('authGoogle').disabled=false;
@@ -181,6 +185,7 @@ async function main() {
     })();
   }
   window.addEventListener('focus',()=>{
+    if(state.privatePreview){void authReady.then(editor=>editor?.refreshWishlistPurchaseStatus());return;}
     void (state.live?refreshList():refreshLegacy()).catch(()=>{state.online=false;render();});
   });
   document.addEventListener('visibilitychange',()=>{
