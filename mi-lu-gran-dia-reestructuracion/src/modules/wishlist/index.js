@@ -21,6 +21,22 @@ async function publishWishlistPublic(context, gifts) {
 const wishlistState = { items: [], context: null, saving: false };
 let unsubscribeWishlist = () => {};
 let lifecycleToken = 0;
+let purchaseTimer=null,purchaseRead=0;
+let purchased=new Set();
+async function refreshPurchased(root){
+  const context=wishlistState.context,token=lifecycleToken,read=++purchaseRead;
+  if(!context?.id)return;
+  try{
+    const list=await wishlistPublicId(context.id);
+    const response=await fetch(new URL('/api/list?list='+list,PUBLIC_API),{cache:'no-store',signal:AbortSignal.timeout(10000)});
+    const data=await response.json();
+    if(token!==lifecycleToken||read!==purchaseRead)return;
+    const next=response.status===404?new Set():response.ok&&data.ok&&Array.isArray(data.purchased)?new Set(data.purchased):null;
+    if(!next)return;
+    if(next.size===purchased.size&&[...next].every(id=>purchased.has(id)))return;
+    purchased=next;renderCards(root);
+  }catch{}
+}
 function normalizeGifts(value) {
   if (!Array.isArray(value)) return [];
   return value.map((gift) => ({
@@ -87,6 +103,10 @@ function renderCards(root) {
   items.forEach((item) => {
     const card = element('article', 'wishlist-card');
     const media = element('div', 'wishlist-card-media');
+    if(purchased.has(item.id)){
+      card.classList.add('is-purchased');
+      media.append(element('span','wishlist-purchased-watermark','Marcado como comprado'));
+    }
     if (item.image) {
       const img = document.createElement('img');
       img.src = item.image;
@@ -162,7 +182,7 @@ async function persistWishlist(root, previous) {
 export async function mountWishlist(context) {
   const root = document.querySelector(rootSelector);
   if (!root || !context?.id) return false;
-  if (wishlistState.context?.id === context.id && root.dataset.wishlistLoaded === 'true') return true;
+  if (wishlistState.context?.id === context.id && root.dataset.wishlistLoaded === 'true') {void refreshPurchased(root);return true;}
   destroyWishlist();
   const token = ++lifecycleToken;
   currentEventId = String(context.id);
@@ -458,10 +478,13 @@ export async function mountWishlist(context) {
     if (token === lifecycleToken) setSaveStatus(root, 'No se pudieron sincronizar los regalos.');
   });
   renderCards(root);
+  void refreshPurchased(root);
+  purchaseTimer=setInterval(()=>{if(!document.hidden)void refreshPurchased(root);},30000);
   return true;
 }
 export function destroyWishlist() {
   lifecycleToken++;
+  clearInterval(purchaseTimer);purchaseTimer=null;purchaseRead++;purchased.clear();
   unsubscribeWishlist();
   unsubscribeWishlist = () => {};
   const root = document.querySelector(rootSelector);
