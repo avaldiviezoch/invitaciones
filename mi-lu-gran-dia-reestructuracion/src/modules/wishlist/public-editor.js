@@ -148,6 +148,7 @@ function openForm(item=null) {
 async function activate(user) {
   const token=++epoch;unsubscribe();unsubscribe=()=>{};context=null;items=[];syncMode();
   if(!user){text('authFeedback','');return;}
+  if(!currentPublicId && !legacyListId)return;
   ui('Comprobando permisos de tu boda…');
   try{
     const contexts=await listWeddingContexts(user);
@@ -186,22 +187,22 @@ async function activate(user) {
     },()=>ui('No se pudo sincronizar Mi Gran Día.'));
   }catch(error){if(token===epoch)ui('No se pudo comprobar el acceso: '+(error?.message||'Inténtalo otra vez.'));}
 }
-export function initWishlistPublicEditor(liveId,updated,options={}) {
+export function setWishlistPublicContext(liveId,options={}) {
   currentPublicId=liveId;
   legacyListId=String(options.legacyListId||'');
   legacySnapshot=Array.isArray(options.legacyGifts)?options.legacyGifts:[];
+  void activate(auth.currentUser);
+}
+export function initWishlistPublicEditor(updated) {
   onUpdated=updated;
   const dialog=$('authDialog');
   syncMode();
   // Captura el clic antes que cualquier controlador anterior o externo.
   // Un usuario autenticado debe poder elegir entre ir a la app o cerrar sesión.
-  $('authAction').onclick=null;
-  $('authAction').addEventListener('click',event=>{
-    event.preventDefault();
-    event.stopImmediatePropagation();
+  $('authAction').onclick=()=>{
     syncMode();
     if(!dialog.open) dialog.showModal();
-  },{capture:true});
+  };
   $('authGoApp').onclick=()=>window.location.assign('https://migrandiapp.com/');
   $('authClose').onclick=()=>dialog.close();
   $('editorDialogClose').onclick=()=>$('editorDialog').close();
@@ -213,7 +214,6 @@ export function initWishlistPublicEditor(liveId,updated,options={}) {
     catch(error){ui('Guardado en Mi Gran Día. '+(error.message||'No se pudo sincronizar.'));onUpdated(items,{published:false});}
   };
   $('authGoogle').onclick=async()=>{
-    await authPersistenceReady;
     text('authFeedback','Ingresando con Google…');
     try {
       await signInWithPopup(auth,new GoogleAuthProvider());
@@ -237,10 +237,10 @@ export function initWishlistPublicEditor(liveId,updated,options={}) {
   };
   $('authEmailForm').onsubmit=async(e)=>{
     e.preventDefault();
-    await authPersistenceReady;
     text('authFeedback','Ingresando…');
     const form=e.currentTarget;
     try{
+      await authPersistenceReady;
       await signInWithEmailAndPassword(auth,form.elements.namedItem('email').value,form.elements.namedItem('password').value);
       dialog.close();text('authFeedback','');form.reset();
     }catch(error){text('authFeedback','No se pudo iniciar sesión. Comprueba el correo y la contraseña.');}
