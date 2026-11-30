@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="src/modules/wishlist/public.css?v=4">
 </head>
 <body>
-  <header class="public-hero"><button class="account-action" id="authAction" type="button" aria-label="Ingresar a Mi Gran Día"><span class="account-avatar" id="authAvatar" aria-hidden="true">👤</span><span id="authActionLabel">Ingresar</span></button><div class="brand">Mi Gran Día · Lista de regalos</div><div class="symbol" aria-hidden="true">♡</div><h1>Nuestros regalos</h1><div class="event" id="eventName"></div><p>Estos son algunos detalles que nos encantaría recibir. Gracias por acompañarnos en un día tan especial.</p></header>
+  <header class="public-hero"><button class="account-action" id="authAction" type="button" disabled aria-label="Ingresar a Mi Gran Día"><span class="account-avatar" id="authAvatar" aria-hidden="true">👤</span><span id="authActionLabel">Ingresar</span></button><div class="brand">Mi Gran Día · Lista de regalos</div><div class="symbol" aria-hidden="true">♡</div><h1>Nuestros regalos</h1><div class="event" id="eventName"></div><p>Estos son algunos detalles que nos encantaría recibir. Gracias por acompañarnos en un día tan especial.</p></header>
   <main class="wrap">
     <div class="toolbar"><h2>Lista de deseos</h2><span id="count"></span></div>
     <p id="purchaseNotice" class="purchase-notice" role="status" aria-live="polite"></p>
@@ -34,11 +34,11 @@
     <div class="dialog-body">
       <div class="dialog-heading"><h2 id="authDialogTitle">Ingresar a Mi Gran Día</h2><button type="button" class="icon-close" id="authClose" aria-label="Cerrar">×</button></div>
       <p class="auth-identity">Ingresa con la misma cuenta que utilizas para organizar la boda. Solo los usuarios autorizados podrán modificar regalos.</p>
-      <button type="button" class="auth-primary" id="authGoogle">Continuar con Google</button>
+      <button type="button" class="auth-primary" id="authGoogle" disabled>Continuar con Google</button>
       <form id="authEmailForm" class="auth-email-form">
         <label>Correo electrónico<input name="email" type="email" autocomplete="email" required></label>
         <label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
-        <button type="submit" class="auth-secondary">Ingresar con correo</button>
+        <button type="submit" class="auth-secondary" disabled>Ingresar con correo</button>
       </form>
       <button type="button" id="authGoApp" class="auth-primary" hidden>Ir a Mi Gran Día</button>
       <button type="button" id="authLogout" class="auth-secondary auth-logout" hidden>Cerrar sesión</button>
@@ -62,16 +62,6 @@
       </form>
     </div>
   </dialog>
-  <script>
-    // Protección frente a controladores antiguos almacenados en caché.
-    // La foto de perfil solo abre el menú de cuenta, nunca navega por sí misma.
-    document.getElementById('authAction').addEventListener('click', function(event) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      const accountDialog = document.getElementById('authDialog');
-      if (accountDialog && !accountDialog.open) accountDialog.showModal();
-    }, {capture:true});
-  </script>
-  <script type="module" src="src/modules/wishlist/public.js?v=11"></script>
+  <script type="module" src="src/modules/wishlist/public.js?v=12"></script>
 </body>
 </html>
