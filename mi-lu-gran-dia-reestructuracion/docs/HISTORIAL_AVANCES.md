@@ -1,3 +1,9 @@
+## 2026-11-29 — DEV: acceso Google en Wishlist pública
+
+- Inicialización de autenticación independiente de la resolución de enlaces y carga de regalos; contexto de boda asignado posteriormente con los permisos existentes.
+- Retirado el controlador HTML duplicado; botones de ingreso habilitados cuando se conecta el módulo. Popup Google iniciado directamente desde el clic.
+- Sin cambios en Firebase, reglas, datos o repositorio de producción. Validación sintáctica de módulos realizada; prueba interactiva de Google pendiente.
+
 ## 2026-11-23 — DEV: selección automática de invitados tras borrar RSVP
 
 - Se confirmó en captura móvil que «Revisar vínculos huérfanos» exigía reparación manual para Marcelino Alvarado y Lucy Chaupis tras eliminar la respuesta anterior; además se mostraban secuencias literales `\\n` en el mensaje.
