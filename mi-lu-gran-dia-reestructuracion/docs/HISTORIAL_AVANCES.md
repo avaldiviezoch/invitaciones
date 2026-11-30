@@ -1,3 +1,9 @@
+## 2026-11-29 — DEV: estado de compra compartido Wishlist V15
+
+- Mi Gran Día consulta los IDs comprados de la lista publicada al montar y cada 30 s con pestaña visible; marca de agua sobre la imagen y limpieza al desmontar.
+- Administración pública consulta los mismos IDs y permite restaurar disponibilidad con confirmación y token Firebase. Nuevo endpoint POST /api/purchase/reset valida ID canónico de boda, membresía y regalo; elimina únicamente la clave KV de compra.
+- Sin modificación de Firestore o producción. Worker compartido pendiente de despliegue controlado; consistencia eventual de KV y enlaces históricos independientes requieren validación. Prueba real pendiente.
+
 ## 2026-11-29 — DEV: Wishlist independiente y boda activa
 
 - La ruta sin identificador público carga la boda activa del usuario autenticado mediante el adaptador existente, exige permiso de edición y lee la misma clave Wishlist del planificador; no publica automáticamente datos privados.
