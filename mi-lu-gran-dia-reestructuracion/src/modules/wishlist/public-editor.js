@@ -1,10 +1,9 @@
 import { auth, authPersistenceReady } from '../../services/firebase-client.js';
-import { listWeddingContexts } from '../../services/wedding-context.js';
-import { readPlannerStorageKey, subscribePlannerStorageKey, writePlannerStorageKey } from '../../services/planner-cloud.js';
+let planner;
 import { weddingCapabilities } from '../../core/app/permissions.js';
 import { wishlistPublicId } from './share-link.js?v=2';
 import {
-  GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult,
+  GoogleAuthProvider, onAuthStateChanged, signInWithPopup, getRedirectResult,
   signInWithEmailAndPassword, signOut
 } from 'https://www.gstatic.com/firebasejs/12.17.1/firebase-auth.js';
 
@@ -100,7 +99,7 @@ async function save(next) {
   $('editorAdd').disabled=true;
   const previous=items;
   try {
-    await writePlannerStorageKey(context,STORAGE_KEY,next);
+    await planner.writePlannerStorageKey(context,STORAGE_KEY,next);
     items=next;
     ui('Guardado en Mi Gran Día. Actualizando el enlace público…');
     let published=false;
@@ -147,11 +146,18 @@ function openForm(item=null) {
 }
 async function activate(user) {
   const token=++epoch;unsubscribe();unsubscribe=()=>{};context=null;items=[];syncMode();
-  if(!user){text('authFeedback','');return;}
+  if(!user)return;
   if(!currentPublicId && !legacyListId)return;
   ui('Comprobando permisos de tu boda…');
   try{
-    const contexts=await listWeddingContexts(user);
+    const [weddings,storage]=await Promise.all([
+      import('../../services/wedding-context.js'),
+      import('../../services/planner-cloud.js')
+    ]);
+    if(token!==epoch)return;
+    planner=storage;
+    const {readPlannerStorageKey,subscribePlannerStorageKey}=storage;
+    const contexts=await weddings.listWeddingContexts(user);
     if(token!==epoch)return;
     const matches=[];
     for(const item of contexts){
@@ -214,26 +220,26 @@ export function initWishlistPublicEditor(updated) {
     catch(error){ui('Guardado en Mi Gran Día. '+(error.message||'No se pudo sincronizar.'));onUpdated(items,{published:false});}
   };
   $('authGoogle').onclick=async()=>{
-    text('authFeedback','Ingresando con Google…');
+    const button=$('authGoogle');
+    button.disabled=true;
+    text('authFeedback','Elige la cuenta de Google que deseas usar…');
     try {
-      await signInWithPopup(auth,new GoogleAuthProvider());
-      dialog.close();
-      text('authFeedback','');
+      const provider=new GoogleAuthProvider();
+      provider.setCustomParameters({prompt:'select_account'});
+      const result=await signInWithPopup(auth,provider);
+      syncMode();
+      if(result?.user)text('authFeedback','Sesión iniciada correctamente.');
     } catch(error) {
-      if (['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(error?.code)) {
-        text('authFeedback','El navegador bloqueó la ventana. Redirigiendo al ingreso de Google…');
-        try { await signInWithRedirect(auth,new GoogleAuthProvider()); }
-        catch (redirectError) {
-          text('authFeedback','No fue posible iniciar sesión con Google en este navegador. Usa correo y contraseña.');
-        }
+      if(error?.code==='auth/popup-blocked'){
+        text('authFeedback','Google no pudo abrir la ventana (auth/popup-blocked). Permite ventanas emergentes para este sitio y vuelve a pulsar el botón.');
         return;
       }
       if (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request') {
         text('authFeedback','Ingreso cancelado. Puedes volver a intentarlo.');
         return;
       }
-      text('authFeedback','No se pudo ingresar con Google ('+(error?.code||'error')+'). Comprueba tu cuenta o usa correo y contraseña.');
-    }
+      text('authFeedback','No se pudo ingresar con Google ('+(error?.code||error?.message||'error')+').');
+    } finally {button.disabled=false;}
   };
   $('authEmailForm').onsubmit=async(e)=>{
     e.preventDefault();
