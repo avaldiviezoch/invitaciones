@@ -157,6 +157,23 @@ export default {
       catch { return json({ok:false,error:'Unable to publish list'},503,origin); }
       return json({ok:true,count:gifts.length},200,origin);
     }
+    if (path === '/api/purchase/reset' && request.method === 'POST') {
+      let body;
+      try { body = await request.json(); } catch { return json({ok:false,error:'Invalid JSON'},400,origin); }
+      const weddingId=String(body?.weddingId||'');
+      const listId=String(body?.list||'');
+      const giftId=String(body?.id||'');
+      if(!HEX.test(listId)||!GIFT_ID.test(giftId)||!/^[A-Za-z0-9_-]{1,160}$/.test(weddingId)||listId!==await publicId(weddingId)) return json({ok:false,error:'Invalid gift or wedding'},400,origin);
+      let allowed=false;
+      try { allowed=await authorize(request,weddingId); } catch {}
+      if(!allowed) return json({ok:false,error:'Only authorized editors can restore availability'},403,origin);
+      try {
+        const listing=await env.WISHLIST_LIVE.get('list:'+listId,'json');
+        if(!listing||!listing.gifts.some(g=>g.id===giftId)) return json({ok:false,error:'Gift not found'},404,origin);
+        await env.WISHLIST_LIVE.delete('p:'+listId+':'+giftId);
+        return json({ok:true,id:giftId},200,origin);
+      } catch { return json({ok:false,error:'Unable to restore availability'},503,origin); }
+    }
     if (path === '/api/purchase' && request.method === 'POST') {
       let body;
       try { body = await request.json(); } catch { return json({ok:false,error:'Invalid JSON'},400,origin); }
