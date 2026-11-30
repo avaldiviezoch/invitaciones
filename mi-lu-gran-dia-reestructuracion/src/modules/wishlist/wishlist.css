@@ -155,3 +155,5 @@
  .wishlist-dialog input,.wishlist-dialog textarea{font-size:16px}
 }
 @media(max-width:390px){.wishlist-collection-head{align-items:flex-start;flex-direction:column}}
+
+.wishlist-restore{margin-top:10px;width:100%;padding:8px 6px;border:1px solid #b1bca6;border-radius:8px;background:#f4f7f1;color:#43583b;font-size:11px;font-weight:700;cursor:pointer}.wishlist-restore:disabled{opacity:.55;cursor:wait}
