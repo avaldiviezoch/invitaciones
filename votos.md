@@ -5,7 +5,7 @@
 
 ## Estructura acordada
 1. Prólogo — Las palabras que me costó encontrar
-2. Capítulo I — Cómo comenzó nuestra historia
+2. Capítulo I — Nuestra historia
 3. Capítulo II — Todo lo que encontré contigo
 4. Capítulo III — Lo que quiero construir contigo
 5. Final — Siempre contigo
@@ -30,13 +30,23 @@ Porque, seamos sinceros, sé que a veces no soy precisamente la persona más fá
 
 Y a pesar de todo eso, aquí estamos.
 
-## Capítulo I — Cómo comenzó nuestra historia
+## Capítulo I — Nuestra historia
 
-**Estado:** Pendiente de redacción.
+**Estado:** Versión muy avanzada, aprobada como enfoque breve y general; pendiente de revisión final.
 
-- Primera salida a comer makis.
-- Anécdota del mesero que dejó su teléfono en el recibo; se rieron juntos.
-- Primeras coincidencias y recuerdos compartidos.
+Lucero, hemos vivido tantas cosas juntos que creo que podríamos escribir un libro contando todas nuestras historias.
+
+Desde aquella primera salida a comer makis, hasta los días tan extraños que nos tocó vivir durante la pandemia. Hemos pasado por distintas etapas, algunas fáciles, otras no tanto, pero todas forman parte de lo que somos hoy.
+
+Y aunque podría pasarme horas recordando cada una de ellas, creo que hay algo mucho más importante que quiero decirte.
+
+Gracias por tu paciencia, por darme el tiempo que necesitaba para abrirme y por acompañarme durante todos estos años.
+
+Porque, sin darnos cuenta, cada conversación, cada risa y cada experiencia compartida nos fue trayendo hasta este momento.
+
+**Anécdota opcional, no incorporada al texto principal:** En la primera salida a comer makis, cuando todavía eran amigos, el mesero dejó su teléfono en la boleta con «Llámame». Al principio creyeron que era para Lucero; luego descubrieron que era para él. Se rieron muchísimo y todavía lo recuerdan con humor. Conservar como alternativa, sin forzarla en los votos.
+
+**Criterio acordado:** Mantener el capítulo corto y general; no profundizar en experiencias personales ni enumerar demasiadas etapas.
 
 ## Capítulo II — Todo lo que encontré contigo
 
