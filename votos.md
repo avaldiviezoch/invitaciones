@@ -18,6 +18,8 @@ Y por eso, antes de hacerte cualquier promesa, quiero empezar dándote las graci
 
 Gracias por tu paciencia, por entenderme incluso cuando ni yo mismo me entiendo, por acompañarme en mis locuras y, sobre todo, por quererme tal como soy.
 
+Y gracias también a Dios por haberte puesto en mi camino y permitirnos llegar juntos hasta este día.
+
 Porque, seamos sinceros, sé que a veces no soy precisamente la persona más fácil del mundo...
 
 Y a pesar de todo eso, aquí estamos.
@@ -27,6 +29,12 @@ Y a pesar de todo eso, aquí estamos.
 Lucero, hemos vivido tantas cosas juntos que creo que podríamos escribir un libro contando todas nuestras historias.
 
 Desde aquella primera vez que salimos a comer makis, hasta todas las experiencias que hemos compartido a lo largo de estos años.
+
+Y hablando de historias, dicen que el karma existe y creo que yo soy la prueba.
+
+Durante años fastidié a mi cuñado porque, para casarse con mi hermana, tenía que pasar por sus tres hermanos.
+
+Hoy me doy cuenta de lo que se siente y, con todo cariño, le digo: «Cuñado, te entiendo».
 
 Hemos pasado por momentos felices, por días difíciles y por tantas situaciones que, de una u otra manera, nos han traído hasta aquí.
 
