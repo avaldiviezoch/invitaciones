@@ -5,7 +5,8 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const MAX_HTML_BYTES = 1500000;
-const MAX_URL_LENGTH = 2048;
+const MAX_URL_LENGTH = 32768;
+const MAX_REQUEST_BYTES = 65536;
 const TIMEOUT_MS = 9000;
 const MAX_REDIRECTS = 3;
 
@@ -30,7 +31,7 @@ function reply(payload, status = 200, origin = "") {
 function isPublicTarget(value) {
   if (
     typeof value !== "string" ||
-    value.length > MAX_URL_LENGTH
+    value.length > MAX_REQUEST_BYTES
   ) return null;
 
   try {
@@ -72,13 +73,11 @@ function isPublicTarget(value) {
       h.includes("..")
     ) return null;
 
-    for (const key of [...u.searchParams.keys()]) {
-      if (
-        /^(utm_|gclid$|gbraid$|wbraid$|fbclid$|gad_source$|gad_campaignid$)/i.test(key)
-      ) {
-        u.searchParams.delete(key);
-      }
-    }
+    u.search = u.search.slice(1).split('&').filter(part => {
+      const key = new URLSearchParams(part).keys().next().value || '';
+      return !/^(utm_.+|gclid|gbraid|wbraid|fbclid|msclkid|gad_source|gad_campaignid)$/i.test(key);
+    }).join('&');
+    if (u.href.length > MAX_URL_LENGTH) return null;
 
     u.hash = "";
 
@@ -176,7 +175,7 @@ function jsonLdProducts(html) {
     /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi
   )) {
     if (
-      !/\btype\s*=\s*['"]?application\/ld\+json\b/i.test(m[1])
+      !/\btype\s*=\s*['"]?application\/(?:ld\+)?json\b/i.test(m[1])
     ) {
       continue;
     }
@@ -184,10 +183,11 @@ function jsonLdProducts(html) {
     try {
       const data = JSON.parse(m[2].trim());
       const seen = new Set();
+      let visited = 0;
 
       const walk = (node, depth = 0) => {
         if (
-          depth > 9 ||
+          ++visited > 20000 || depth > 20 ||
           !node ||
           typeof node !== "object" ||
           seen.has(node)
@@ -215,17 +215,7 @@ function jsonLdProducts(html) {
           products.push(node);
         }
 
-        for (const key of [
-          "@graph",
-          "mainEntity",
-          "itemListElement",
-          "hasVariant",
-          "isVariantOf"
-        ]) {
-          if (node[key]) {
-            walk(node[key], depth + 1);
-          }
-        }
+        for (const child of Object.values(node)) walk(child, depth + 1);
       };
 
       walk(data);
@@ -313,15 +303,15 @@ function readProduct(html, finalUrl) {
   const meta = extractMeta(html);
   const products = jsonLdProducts(html);
 
-  const product = products.find(
-    p => p.name && (p.offers || p.image)
-  ) || products[0] || {};
+  const matches = products.filter(p => absoluteUrl(firstString(p.url || p['@id']), finalUrl) === finalUrl);
+  const product = matches[0] || (products.length === 1 ? products[0] : {}) ;
 
   const offer = offerOf(product);
 
   const price = normalizePrice(
     offer.price ??
-    offer.lowPrice ??
+    // Aggregate lowPrice is a range, not the selected product price.
+    
     offer.priceSpecification?.price ??
     meta["product:price:amount"] ??
     meta["og:price:amount"] ??
@@ -397,6 +387,7 @@ function readProduct(html, finalUrl) {
     shop,
     description,
 
+    brand: firstString(product.brand).slice(0,90),
     sku: String(product.sku || "").slice(0, 70),
 
     availability,
@@ -416,16 +407,18 @@ function readProduct(html, finalUrl) {
 
 async function downloadHtml(start) {
   let target = start;
+  const deadline = AbortSignal.timeout(TIMEOUT_MS);
 
   for (
     let redirects = 0;
     redirects <= MAX_REDIRECTS;
     redirects++
   ) {
+    await assertPublicDns(target.hostname);
     const response = await fetch(target.href, {
       method: "GET",
       redirect: "manual",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: deadline,
 
       headers: {
         "Accept":
@@ -456,6 +449,7 @@ async function downloadHtml(start) {
         throw new Error("redirect-blocked");
       }
 
+      await response.body?.cancel();
       target = next;
       continue;
     }
@@ -549,14 +543,15 @@ export default {
 
         headers: {
           "Access-Control-Allow-Origin": origin,
-          "Access-Control-Allow-Methods": "GET, OPTIONS",
+          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type, Accept",
           "Vary": "Origin"
         }
       });
     }
 
     // Validación del método HTTP
-    if (request.method !== "GET") {
+    if (!["GET", "POST"].includes(request.method)) {
       return reply({
         ok: false,
         error: "method-not-allowed"
@@ -572,7 +567,7 @@ export default {
         ok: true,
         service: "Migrandia Wishlist Metadata DEV",
         universal: true,
-        version: 2
+        version: 3
       }, 200, origin);
     }
 
@@ -593,9 +588,13 @@ export default {
     }
 
     // Validación de la URL del producto
-    const target = isPublicTarget(
-      u.searchParams.get("url")
-    );
+    let input = u.searchParams.get("url");
+    if (request.method === 'POST') {
+      if (!/^application\/json(?:;|$)/i.test(request.headers.get('content-type') || '')) return reply({ok:false,error:'json-required'},415,origin);
+      try { input = JSON.parse(await boundedText(request, MAX_REQUEST_BYTES)).url; }
+      catch { return reply({ok:false,error:'invalid-or-large-json'},400,origin); }
+    }
+    const target = isPublicTarget(input);
 
     if (!target) {
       return reply({
@@ -626,10 +625,15 @@ export default {
     try {
       const { html, finalUrl } = await downloadHtml(target);
 
+      if (/<title[^>]*>[^<]*(?:access denied|just a moment|captcha)/i.test(html) || /cf-chl-|id=["']challenge-form/i.test(html)) throw Error('store-restricted');
       const product = readProduct(html, finalUrl);
+      const fields = ['name','image','price','currency'].filter(key => Boolean(product[key]));
+      const classification = fields.length === 4 ? 'complete' : fields.some(key=>key!=='currency') ? 'partial' : 'failed';
 
       return reply({
-        ok: true,
+        ok: classification !== "failed",
+        classification,
+        fields,
         url: finalUrl,
         product
       }, 200, origin);
@@ -644,3 +648,33 @@ export default {
     }
   }
 };
+
+async function boundedText(message, limit) {
+  if (!message.body) return '';
+  const reader = message.body.getReader();
+  const decoder = new TextDecoder(); let size = 0, text = '';
+  try { while (true) {
+    const {done,value}=await reader.read(); if(done)break;
+    size+=value.byteLength;
+    if(size>limit){await reader.cancel();throw Error('payload-too-large');}
+    text+=decoder.decode(value,{stream:true});
+  } return text+decoder.decode(); } finally {reader.releaseLock();}
+}
+function publicAddress(ip) {
+  if(ip.includes(':')) return /^2[0-9a-f]{3}:/i.test(ip) && !/^2001:(?:db8|0:|10:|20:)/i.test(ip);
+  const n=ip.split('.').map(Number); if(n.length!==4||n.some(x=>!Number.isInteger(x)||x<0||x>255))return false;
+  const [a,b]=n;
+  return !(a===0||a===10||a===127||a>=224||a===169&&b===254||a===172&&b>=16&&b<=31||a===192&&[0,168].includes(b)||a===100&&b>=64&&b<=127||a===198&&[18,19,51].includes(b)||a===203&&b===0);
+}
+async function assertPublicDns(host) {
+  const answers=await Promise.all(['A','AAAA'].map(async type=>{
+    const response=await fetch('https://cloudflare-dns.com/dns-query?name='+encodeURIComponent(host)+'&type='+type,{headers:{Accept:'application/dns-json'},signal:AbortSignal.timeout(2500)});
+    if(!response.ok)throw Error('dns-unavailable');
+    const result=await response.json();
+    if(result.Status!==0)throw Error('dns-unavailable');
+    return (result.Answer||[]).filter(a=>a.type===1||a.type===28).map(a=>a.data);
+  }));
+  const ips=answers.flat();
+  if(!ips.length||ips.some(ip=>!publicAddress(ip)))throw Error('private-dns-target');
+}
+export { isPublicTarget, readProduct, normalizePrice, publicAddress };

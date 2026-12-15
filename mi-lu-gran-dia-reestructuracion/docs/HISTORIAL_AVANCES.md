@@ -1,3 +1,12 @@
+## 2026-12-15 — Extractor recuperado: v2 y candidato v3, sin despliegue
+
+- Original adjunto v2 preservado en commit cdf6390; propietario único workers/product-metadata.js.
+- Candidato v3: GET/POST JSON, lectura acotada del cuerpo (65536 bytes), URL normalizada antes de límite funcional (32768 caracteres), conserva parámetros restantes sin recodificar, plazo compartido para descarga/redirecciones, cancelación de cuerpos redirigidos, validación DNS A/AAAA en cada salto, resultados complete/partial/failed y detección básica de páginas de desafío.
+- Selección por URL entre varios Products, sin usar automáticamente el primer recomendado ni AggregateOffer.lowPrice. Busca Products tipados en scripts application/json además de JSON-LD con recorrido acotado. No ejecuta JavaScript ni afirma cobertura de estados Next/Nuxt/VTEX no tipados.
+- Cliente preparado para método POST opcional; consumidores mantienen GET hasta verificar despliegue efectivo compatible. Sin cambio automático del servicio compartido.
+- 12 pruebas controladas aprobadas (incluye 3 del Worker: URLs largas, destinos privados, selección múltiple, paridad GET/POST y DNS privado). No equivalen a pruebas reales de tiendas ni a auditoría SSRF completa.
+- Pendientes de seguridad: validación DNS es preflight, no fija la resolución del fetch; riesgo residual de rebinding requiere evaluación de la plataforma antes de declarar listo para servicio universal. Rate limiter sigue opcional y requiere binding efectivo. Canonical, estados comerciales específicos, variantes/ofertas y pruebas editor público pendientes. Candidato todavía NO aprobado para reemplazar producción.
+
 ## 2026-12-15 — Revisión PR #229: calidad y URL pública larga
 
 - Corregida clasificación por nombre, imagen HTTP(S), precio numérico no negativo y moneda ISO de tres letras: complete requiere los cuatro; nombre aislado es partial y objeto vacío es empty, aunque ok sea true. No acredita exactitud semántica del precio ni calidad de imagen: pendiente extractor efectivo.

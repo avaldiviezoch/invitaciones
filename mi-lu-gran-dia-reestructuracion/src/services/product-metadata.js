@@ -28,7 +28,7 @@ export function normalizeProductUrl(value) {
 }
 
 // Shared transport for both editors. No persistence and no retries on a blocked shop.
-export async function fetchProductMetadata(value, { signal, fetchImpl = fetch, timeoutMs = 15000 } = {}) {
+export async function fetchProductMetadata(value, { signal, fetchImpl = fetch, timeoutMs = 15000, method = 'GET' } = {}) {
   const url = normalizeProductUrl(value);
   const controller = new AbortController();
   const abort = () => controller.abort(signal.reason);
@@ -37,8 +37,9 @@ export async function fetchProductMetadata(value, { signal, fetchImpl = fetch, t
   const timer = setTimeout(() => controller.abort(new DOMException('Metadata timeout', 'TimeoutError')), timeoutMs);
   try {
     const endpoint = new URL(ENDPOINT);
-    endpoint.searchParams.set('url', url);
-    const response = await fetchImpl(endpoint, { signal: controller.signal, headers: { Accept: 'application/json' }, cache: 'no-store' });
+    if (!['GET','POST'].includes(method)) throw Error('invalid-method');
+    if (method === 'GET') endpoint.searchParams.set('url', url);
+    const response = await fetchImpl(endpoint, { method, signal: controller.signal, headers: { Accept: 'application/json', ...(method === 'POST' ? {'Content-Type':'application/json'} : {}) }, ...(method === 'POST' ? {body:JSON.stringify({url})} : {}), cache: 'no-store' });
     const payload = await response.json();
     // A service may return useful fields along with a partial/failure status.
     if (payload.product && typeof payload.product === 'object' && !Array.isArray(payload.product)) {
