@@ -158,3 +158,5 @@ Revisión PR #229: clasificación complete/partial/empty corregida; truncamiento
 Extractor v2 recuperado/versionado; candidato v3 GET/POST y pruebas locales (12/12). Sin despliegue compartido; revisión SSRF, adaptadores y matriz real pendientes.
 
 2026-12-15 — Entrega aislada V3 TEST: configuración wrangler.metadata-test.jsonc con flag global_fetch_strictly_public y limiter obligatorio; laboratorio tests/metadata-lab con lotes GET/POST, cancelación y exportación JSON. Guía completa workers/METADATA_TEST.md. Respaldo v2 cdf6390. Pruebas Worker 4/4, más 9 pruebas previas de transporte/publicación/UI; despliegue remoto y validación real pendientes. No se modificó endpoint frontend compartido ni producción.
+
+2026-12-15 — V3 TEST desplegado por titular; integración POST preparada en rama PR #229. Health V3 verificado, pruebas reales bloqueadas HTTP 403/1010 en este entorno y CI anterior fallido. Desarrollo principal y producción sin publicar; pendiente QA y aprobación.

@@ -44,3 +44,15 @@ test('quality reflects recovered fields independently of ok flag', async () => {
     assert.notEqual(result.classification,'complete');
   }
 });
+
+test('V3 test endpoint uses POST with long retained variants by default', async () => {
+  const raw='https://shop.example/p?variant='+'x'.repeat(3000)+'&utm_source=ads';
+  const result=await fetchProductMetadata(raw,{fetchImpl:async(endpoint,options)=>{
+    assert.equal(endpoint.href,'https://migrandia-product-metadata-v3-test.avaldiviezoch.workers.dev/api/product');
+    assert.equal(options.method,'POST');
+    assert.equal(options.headers['Content-Type'],'application/json');
+    assert.equal(JSON.parse(options.body).url,normalizeProductUrl(raw));
+    return Response.json({ok:true,product:{name:'Producto',image:'https://shop.example/p.jpg',price:'100',currency:'PEN'}});
+  }});
+  assert.equal(result.classification,'complete');
+});

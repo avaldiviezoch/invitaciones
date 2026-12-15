@@ -1,3 +1,8 @@
+## 2026-12-15 — Candidato de integración DEV V3 TEST (PR abierto)
+
+- Ambos editores de Wishlist quedan preparados en rama del PR para POST JSON con el Worker aislado V3 TEST; importación versionada del transporte y mensajes correctos para extracción parcial/vacía. No modifica almacenamiento, permisos, IDs ni el Worker anterior. Reversión: restaurar el commit previo bbb6b65 del PR.
+- Health remoto verificado (version:3); tres solicitudes de productos desde este entorno devolvieron HTTP 403/1010 antes de comprobar la extracción. No se atribuye al comercio ni se acredita extracción. CI MGD-008 de bbb6b65 falló con 27 pruebas, 378 pasaron. Pendiente revisión del entorno publicado, matriz real, CI y aprobación de pase. No fusionar a producción ni sustituir Workers compartidos hasta validar.
+
 ## 2026-12-15 — Extractor recuperado: v2 y candidato v3, sin despliegue
 
 - Original adjunto v2 preservado en commit cdf6390; propietario único workers/product-metadata.js.

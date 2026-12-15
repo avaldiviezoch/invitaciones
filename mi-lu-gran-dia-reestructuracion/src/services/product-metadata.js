@@ -1,4 +1,4 @@
-const ENDPOINT = 'https://migrandia-product-metadata-dev.avaldiviezoch.workers.dev/api/product';
+const ENDPOINT = 'https://migrandia-product-metadata-v3-test.avaldiviezoch.workers.dev/api/product';
 
 export function classifyProduct(product = {}) {
   const fields = [];
@@ -28,7 +28,7 @@ export function normalizeProductUrl(value) {
 }
 
 // Shared transport for both editors. No persistence and no retries on a blocked shop.
-export async function fetchProductMetadata(value, { signal, fetchImpl = fetch, timeoutMs = 15000, method = 'GET' } = {}) {
+export async function fetchProductMetadata(value, { signal, fetchImpl = fetch, timeoutMs = 15000, method = 'POST' } = {}) {
   const url = normalizeProductUrl(value);
   const controller = new AbortController();
   const abort = () => controller.abort(signal.reason);

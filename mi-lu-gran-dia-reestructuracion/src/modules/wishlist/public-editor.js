@@ -1,4 +1,4 @@
-import { fetchProductMetadata } from '../../services/product-metadata.js';
+import { fetchProductMetadata } from '../../services/product-metadata.js?v=3-test';
 import { auth, authPersistenceReady } from '../../services/firebase-client.js';
 let planner;
 import { weddingCapabilities } from '../../core/app/permissions.js';
@@ -329,7 +329,7 @@ export function initWishlistPublicEditor(updated) {
       }
       const price=form.elements.namedItem('price');
       if(!price.value&&price.value===initial.price&&product.price!=null)price.value=[product.currency,product.price].filter(Boolean).join(' ');
-      text('editorFormFeedback','Datos encontrados. Revisa y guarda.');
+      text('editorFormFeedback',result.classification==='empty'?'No se encontraron datos automáticos. Puedes completarlos manualmente.':result.partial?'Datos parciales. Revisa y completa los datos pendientes.':'Datos encontrados. Revisa y guarda.');
     }catch{ if(!current())return; text('editorFormFeedback','No se encontraron datos automáticos. Puedes completarlos manualmente.'); }
     finally{if(current()){btn.disabled=false;analysisController=null;}}
   };

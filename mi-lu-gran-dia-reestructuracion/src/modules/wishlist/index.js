@@ -1,4 +1,4 @@
-import { fetchProductMetadata } from '../../services/product-metadata.js';
+import { fetchProductMetadata } from '../../services/product-metadata.js?v=3-test';
 import { readPlannerStorageKey, subscribePlannerStorageKey, writePlannerStorageKey } from '../../services/planner-cloud.js';
 import { weddingCapabilities } from '../../core/app/permissions.js';
 import { wishlistPublicId, wishlistFriendlySlug } from './share-link.js?v=3';
