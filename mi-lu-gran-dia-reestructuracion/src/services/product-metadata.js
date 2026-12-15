@@ -1,0 +1,39 @@
+const ENDPOINT = 'https://migrandia-product-metadata-dev.avaldiviezoch.workers.dev/api/product';
+
+// Only known advertising parameters: product, seller and variant parameters survive.
+export function normalizeProductUrl(value) {
+  const raw = String(value || '').trim();
+  if (raw.length > 65536) throw new Error('url-too-long');
+  const url = new URL(raw);
+  if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) throw new Error('invalid-url');
+  const kept = url.search.slice(1).split('&').filter(part => {
+    const key = new URLSearchParams(part).keys().next().value || '';
+    return !/^(utm_.+|gclid|fbclid|gbraid|wbraid|msclkid)$/i.test(key);
+  });
+  url.search = kept.join('&');
+  return url.href;
+}
+
+// Shared transport for both editors. No persistence and no retries on a blocked shop.
+export async function fetchProductMetadata(value, { signal, fetchImpl = fetch, timeoutMs = 15000 } = {}) {
+  const url = normalizeProductUrl(value);
+  const controller = new AbortController();
+  const abort = () => controller.abort(signal.reason);
+  if (signal?.aborted) abort();
+  else signal?.addEventListener('abort', abort, { once: true });
+  const timer = setTimeout(() => controller.abort(new DOMException('Metadata timeout', 'TimeoutError')), timeoutMs);
+  try {
+    const endpoint = new URL(ENDPOINT);
+    endpoint.searchParams.set('url', url);
+    const response = await fetchImpl(endpoint, { signal: controller.signal, headers: { Accept: 'application/json' }, cache: 'no-store' });
+    const payload = await response.json();
+    // A service may return useful fields along with a partial/failure status.
+    if (payload.product && typeof payload.product === 'object' && !Array.isArray(payload.product)) {
+      return { product: payload.product, partial: !response.ok || !payload.ok, status: response.status };
+    }
+    throw new Error(String(payload.error || `metadata-http-${response.status}`));
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
+  }
+}

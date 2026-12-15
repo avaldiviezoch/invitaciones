@@ -1,3 +1,14 @@
+## 2026-12-15 — Wishlist: transporte compartido y respaldo manual (DEV, misión abierta)
+
+- Causas verificadas en frontend: dos consumidores con fetch independiente sin timeout; editor público sin invalidación al cambiar enlace/regalo/cuenta; módulo principal solo permitía editar campos ausentes.
+- Ambos consumidores usan `src/services/product-metadata.js`: plazo de 15 segundos, cancelación, respuesta parcial aprovechable y normalización exclusiva de parámetros publicitarios conocidos. Conserva variantes, vendedor y codificación de los parámetros restantes. GET legacy sigue vigente: POST requiere comprobar primero el contrato efectivo del Worker.
+- Módulo principal ofrece registro manual inmediato, edición de todos los campos e imagen opcional; conserva URL original e IDs y adaptador planner-cloud. Publicación pública tiene plazo de 12 segundos. No se cambiaron esquema ni compras ni se escribieron datos reales.
+- Pruebas: `node --test tests/product-metadata.test.mjs` (6/6); `node --test tests/wishlist-ui.test.mjs` (1/1, seis anchos 360/390/430/768/1024/1440, Chromium, red y persistencia simuladas). Sintaxis de los tres módulos y `git diff --check` correctos. No equivalen a QA autenticado ni validación de reglas desplegadas.
+- Auditoría comparativa: PROD conserva preferencias y cambios de presentación/publicación; DEV conserva restauración. No se copiaron versiones enteras ni se retiraron funcionalidades. Consolidación completa pendiente.
+- Acceso externo: consulta HTTP al extractor agotó 20 s desde este equipo; herramienta web tampoco pudo abrir el endpoint. Esto NO demuestra una caída global. No se halló fuente del extractor en árbol/historial Git de desarrollo consultado, credenciales locales de Wrangler en ubicaciones habituales ni integración Cloudflare en búsqueda de plugins.
+- Pendiente imprescindible: recuperar código/configuración efectivos del Worker compartido, auditar SSRF/DNS/CORS/límites y desplegar únicamente tras evaluar impacto. No se creó ni desplegó un sustituto sin conocer el contrato efectivo.
+- Misión integral NO cerrada: faltan matriz real de 3 productos por cada tienda crítica, tasas completa/parcial, repetición de pruebas, recuperación/versionado/backend, monitoreo y consolidación funcional. No se afirma 95 %, aprobación visual ni solución definitiva. Producción intacta; pase sujeto al flujo documentado.
+
 ## 2026-11-29 — DEV: habilitar compras en Wishlist autenticada V16
 
 - La vista de administración conserva los regalos de Firebase y obtiene del Worker el identificador canónico, estado de conexión y regalos publicados. Solo permite marcar productos publicados y disponibles; evita solicitudes simultáneas y refresca estados sin sustituir la lista privada.
