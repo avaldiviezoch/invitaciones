@@ -311,7 +311,7 @@ function readProduct(html, finalUrl) {
   const price = normalizePrice(
     offer.price ??
     // Aggregate lowPrice is a range, not the selected product price.
-    
+
     offer.priceSpecification?.price ??
     meta["product:price:amount"] ??
     meta["og:price:amount"] ??
