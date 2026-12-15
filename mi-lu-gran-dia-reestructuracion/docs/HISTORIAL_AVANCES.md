@@ -1,3 +1,10 @@
+## 2026-12-15 — Revisión PR #229: calidad y URL pública larga
+
+- Corregida clasificación por nombre, imagen HTTP(S), precio numérico no negativo y moneda ISO de tres letras: complete requiere los cuatro; nombre aislado es partial y objeto vacío es empty, aunque ok sea true. No acredita exactitud semántica del precio ni calidad de imagen: pendiente extractor efectivo.
+- Worker compartido de listas: retirado truncamiento silencioso a 2048; conserva URL hasta el límite existente de lista (62000). Petición global demasiado grande se rechaza, sin cambiar el catálogo anterior. Corrección local NO desplegada por impacto compartido PROD.
+- 9 pruebas aprobadas: 7 transporte/calidad, 1 publicación/lectura con KV y autorización simulados, 1 Chromium en seis tamaños con URL original mayor de 9000 preservada hasta adaptador de guardado. Editor público específico y respuestas obsoletas en navegador todavía pendientes.
+- GET permanece pendiente de sustituir tras recuperar backend real y comprobar POST/CORS, límites de bytes, DNS/SSRF y redirecciones. No se afirma mejora real en las seis tiendas prioritarias, todavía sin matriz probada.
+
 ## 2026-12-15 — Wishlist: transporte compartido y respaldo manual (DEV, misión abierta)
 
 - Causas verificadas en frontend: dos consumidores con fetch independiente sin timeout; editor público sin invalidación al cambiar enlace/regalo/cuenta; módulo principal solo permitía editar campos ausentes.

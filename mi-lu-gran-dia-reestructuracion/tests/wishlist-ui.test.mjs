@@ -30,12 +30,14 @@ test('manual save and editable extracted values, isolated at every required view
       });
       await page.goto('https://fixture.test/');await page.waitForFunction(()=>window.ready);
       await page.locator('[data-wishlist-open]').click();
-      await page.locator('[name=url]').fill('https://shop.example/p?variant=42');
+      const originalUrl='https://shop.example/p?variant='+ 'x'.repeat(9000)+'&seller=42';
+      await page.locator('[name=url]').fill(originalUrl);
       await page.locator('[data-wishlist-manual]').click();
       await page.locator('[name=name]').fill('Manual');
       await page.locator('[type=submit]').click();
       await page.waitForFunction(()=>window.saved?.items[0]?.name==='Manual');
       assert.equal(await page.evaluate(()=>window.saved.key),'planificador_bodas_wishlist_v1');
+      assert.equal(await page.evaluate(()=>window.saved.items[0].url),originalUrl);
       await page.waitForFunction(()=>!document.querySelector('dialog').open);
       await page.locator('[data-wishlist-open]').click();
       await page.locator('[name=url]').fill('https://shop.example/second');

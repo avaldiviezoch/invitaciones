@@ -1,5 +1,18 @@
 const ENDPOINT = 'https://migrandia-product-metadata-dev.avaldiviezoch.workers.dev/api/product';
 
+export function classifyProduct(product = {}) {
+  const fields = [];
+  if (typeof product.name === 'string' && product.name.trim()) fields.push('name');
+  try {
+    if (['https:', 'http:'].includes(new URL(product.image).protocol)) fields.push('image');
+  } catch {}
+  const price = product.price;
+  if (price !== null && price !== undefined && String(price).trim() && Number.isFinite(Number(price)) && Number(price) >= 0) fields.push('price');
+  if (/^[A-Z]{3}$/.test(String(product.currency || ''))) fields.push('currency');
+  const useful = fields.some(field => field !== 'currency');
+  return { classification: fields.length === 4 ? 'complete' : useful ? 'partial' : 'empty', fields };
+}
+
 // Only known advertising parameters: product, seller and variant parameters survive.
 export function normalizeProductUrl(value) {
   const raw = String(value || '').trim();
@@ -29,7 +42,8 @@ export async function fetchProductMetadata(value, { signal, fetchImpl = fetch, t
     const payload = await response.json();
     // A service may return useful fields along with a partial/failure status.
     if (payload.product && typeof payload.product === 'object' && !Array.isArray(payload.product)) {
-      return { product: payload.product, partial: !response.ok || !payload.ok, status: response.status };
+      const quality = classifyProduct(payload.product);
+      return { product: payload.product, ...quality, partial: quality.classification !== 'complete' || !response.ok || !payload.ok, status: response.status };
     }
     throw new Error(String(payload.error || `metadata-http-${response.status}`));
   } finally {

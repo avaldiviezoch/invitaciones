@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const source = await readFile(new URL('../src/services/product-metadata.js', import.meta.url), 'utf8');
-const { normalizeProductUrl, fetchProductMetadata } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+const { normalizeProductUrl, fetchProductMetadata, classifyProduct } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 
 test('long advertising links normalize while seller and variant survive', () => {
   const raw = 'https://shop.example/p?skuId=42&seller=7&color=azul&utm_source=' + 'x'.repeat(9000) + '&gclid=123';
@@ -31,4 +31,16 @@ test('caller cancellation propagates without waiting for deadline', async () => 
   const controller=new AbortController();
   const pending=fetchProductMetadata('https://shop.example/p',{fetchImpl:stalled,signal:controller.signal});
   controller.abort();await assert.rejects(pending,{name:'AbortError'});
+});
+
+test('quality reflects recovered fields independently of ok flag', async () => {
+  assert.equal(classifyProduct({}).classification,'empty');
+  assert.equal(classifyProduct({name:'Gift'}).classification,'partial');
+  assert.equal(classifyProduct({name:'Gift',image:'javascript:alert(1)',price:100,currency:'PEN'}).classification,'partial');
+  assert.equal(classifyProduct({name:'Gift',image:'https://shop.example/img.jpg',price:0,currency:'PEN'}).classification,'complete');
+  for(const product of [{},{name:'Gift'}]){
+    const result=await fetchProductMetadata('https://shop.example/p',{fetchImpl:async()=>Response.json({ok:true,product})});
+    assert.equal(result.partial,true);
+    assert.notEqual(result.classification,'complete');
+  }
 });

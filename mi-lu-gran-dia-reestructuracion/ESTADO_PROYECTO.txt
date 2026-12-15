@@ -152,3 +152,5 @@ HITO 2026-09-28 — KPIS DE PORTADA CONECTADOS:
 
 2026-12-15 — WISHLIST (MISIÓN ABIERTA):
 Transporte frontend compartido, timeout, cancelación, campos editables y alta manual inmediata implementados en rama DEV. 6 pruebas de transporte y 1 prueba Chromium en seis anchos aprobadas con datos simulados. Falta recuperar/auditar Worker efectivo y completar matriz real de tiendas; no declarar solución integral ni pasar a PROD. Ver HISTORIAL_AVANCES.
+
+Revisión PR #229: clasificación complete/partial/empty corregida; truncamiento 2048 retirado del Worker de listas en código local, sin desplegar. 9 pruebas controladas aprobadas. Backend POST, editor público específico y matriz real siguen pendientes.

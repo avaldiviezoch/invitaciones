@@ -30,7 +30,7 @@ function json(body, status, origin) {
 function safeUrl(value) {
   try {
     const url = new URL(String(value || ''));
-    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password ? url.href.slice(0, 2048) : '';
+    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password && url.href.length <= SIZE_LIMIT ? url.href : '';
   } catch { return ''; }
 }
 function giftsFrom(value) {
