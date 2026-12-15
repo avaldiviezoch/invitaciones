@@ -3454,3 +3454,5 @@ Si una discrepancia nueva aparece después de las protecciones del 30/09/2026, t
 - PR #226 se confirma fusionado. Nueva matriz de Rules de laboratorio: revocar `editor→viewer→inactive` debe cortar escrituras y luego lecturas, sin alterar el documento persistido.
 - Un mismo usuario puede ser editor en evento A y viewer en B, sin heredar permisos de edición entre eventos; se verifica rechazo de accesos indebidos.
 - Pruebas ejecutables únicamente en proyecto de emulador `demo-mgd021-invitation-drafts`; CI pendiente. No se modificaron Rules publicadas, Firebase real, Auth, Storage, UI ni PROD.
+
+2026-12-15 — Entrega aislada V3 TEST: configuración wrangler.metadata-test.jsonc con flag global_fetch_strictly_public y limiter obligatorio; laboratorio tests/metadata-lab con lotes GET/POST, cancelación y exportación JSON. Guía completa workers/METADATA_TEST.md. Respaldo v2 cdf6390. Pruebas Worker 4/4, más 9 pruebas previas de transporte/publicación/UI; despliegue remoto y validación real pendientes. No se modificó endpoint frontend compartido ni producción.

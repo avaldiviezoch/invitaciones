@@ -24,10 +24,20 @@ test('GET and POST use identical extraction; DNS rejects private before store fe
   const url='https://www.sodimac.com.pe/p?variant='+'x'.repeat(9000);
   for(const method of ['GET','POST']){
    const request=new Request('https://worker.test/api/product'+(method==='GET'?'?url='+encodeURIComponent(url):''),{method,headers,...(method==='POST'?{body:JSON.stringify({url})}:{})});
-   const result=await worker.fetch(request,{});const body=await result.json();assert.equal(body.classification,'partial');assert.equal(body.url,url);
+   const result=await worker.fetch(request,{API_RATE_LIMIT:{limit:async()=>({success:true})}});const body=await result.json();assert.equal(body.classification,'partial');assert.equal(body.url,url);
   }
   privateDns=true;const count=storeCalls;
-  const result=await worker.fetch(new Request('https://worker.test/api/product?url='+encodeURIComponent(url),{headers}),{});
+  const result=await worker.fetch(new Request('https://worker.test/api/product?url='+encodeURIComponent(url),{headers}),{API_RATE_LIMIT:{limit:async()=>({success:true})}});
   assert.equal(result.status,502);assert.equal(storeCalls,count);
  }finally{globalThis.fetch=before;}
+});
+
+test('deployment fails closed without limiter and supports POST preflight',async()=>{
+ const headers={Origin:'http://localhost:8788','Content-Type':'application/json'};
+ const preflight=await worker.fetch(new Request('https://test/api/product',{method:'OPTIONS',headers}),{});
+ assert.equal(preflight.status,204);assert.match(preflight.headers.get('Access-Control-Allow-Methods'),/POST/);
+ const result=await worker.fetch(new Request('https://test/api/product',{method:'POST',headers,body:JSON.stringify({url:'https://www.sodimac.com.pe/p'})}),{});
+ assert.equal(result.status,503);
+ const denied=await worker.fetch(new Request('https://test/api/product',{method:'OPTIONS',headers:{Origin:'https://evil.test'}}),{});
+ assert.equal(denied.status,403);
 });

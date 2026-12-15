@@ -1,7 +1,9 @@
 const ALLOWED_ORIGINS = new Set([
   "https://avaldiviezoch.github.io",
   "https://migrandiapp.com",
-  "https://www.migrandiapp.com"
+  "https://www.migrandiapp.com",
+  "http://localhost:8788",
+  "http://127.0.0.1:8788"
 ]);
 
 const MAX_HTML_BYTES = 1500000;
@@ -565,7 +567,7 @@ export default {
     ) {
       return reply({
         ok: true,
-        service: "Migrandia Wishlist Metadata DEV",
+        service: "Migrandia Wishlist Metadata V3 TEST",
         universal: true,
         version: 3
       }, 200, origin);
@@ -591,7 +593,7 @@ export default {
     let input = u.searchParams.get("url");
     if (request.method === 'POST') {
       if (!/^application\/json(?:;|$)/i.test(request.headers.get('content-type') || '')) return reply({ok:false,error:'json-required'},415,origin);
-      try { input = JSON.parse(await boundedText(request, MAX_REQUEST_BYTES)).url; }
+      try { input = JSON.parse(await boundedText(request, MAX_REQUEST_BYTES, AbortSignal.timeout(3000))).url; }
       catch { return reply({ok:false,error:'invalid-or-large-json'},400,origin); }
     }
     const target = isPublicTarget(input);
@@ -603,15 +605,16 @@ export default {
       }, 400, origin);
     }
 
-    // Rate Limiter opcional
+    if (!env?.API_RATE_LIMIT?.limit) return reply({ok:false,error:'rate-limit-binding-required'},503,origin);
+    // Rate limiter required for isolated deployment.
     if (env?.API_RATE_LIMIT?.limit) {
       const ip = request.headers.get(
         "CF-Connecting-IP"
       ) || "unknown";
 
-      const result = await env.API_RATE_LIMIT.limit({
-        key: `metadata:${ip}`
-      });
+      let result;
+      try { result = await env.API_RATE_LIMIT.limit({key: `metadata:${ip}`}); }
+      catch { return reply({ok:false,error:'rate-limit-unavailable'},503,origin); }
 
       if (!result.success) {
         return reply({
@@ -649,19 +652,22 @@ export default {
   }
 };
 
-async function boundedText(message, limit) {
+async function boundedText(message, limit, signal) {
   if (!message.body) return '';
   const reader = message.body.getReader();
+  const abort=()=>{void reader.cancel().catch(()=>{});};
+  signal?.addEventListener('abort',abort,{once:true});
   const decoder = new TextDecoder(); let size = 0, text = '';
   try { while (true) {
-    const {done,value}=await reader.read(); if(done)break;
+    signal?.throwIfAborted();
+    const {done,value}=await reader.read(); signal?.throwIfAborted(); if(done)break;
     size+=value.byteLength;
     if(size>limit){await reader.cancel();throw Error('payload-too-large');}
     text+=decoder.decode(value,{stream:true});
-  } return text+decoder.decode(); } finally {reader.releaseLock();}
+  } return text+decoder.decode(); } finally {signal?.removeEventListener('abort',abort);reader.releaseLock();}
 }
 function publicAddress(ip) {
-  if(ip.includes(':')) return /^2[0-9a-f]{3}:/i.test(ip) && !/^2001:(?:db8|0:|10:|20:)/i.test(ip);
+  if(ip.includes(':')) return /^2[0-9a-f]{3}:/i.test(ip) && !/^2001:|^2002:|^3fff:/i.test(ip);
   const n=ip.split('.').map(Number); if(n.length!==4||n.some(x=>!Number.isInteger(x)||x<0||x>255))return false;
   const [a,b]=n;
   return !(a===0||a===10||a===127||a>=224||a===169&&b===254||a===172&&b>=16&&b<=31||a===192&&[0,168].includes(b)||a===100&&b>=64&&b<=127||a===198&&[18,19,51].includes(b)||a===203&&b===0);
