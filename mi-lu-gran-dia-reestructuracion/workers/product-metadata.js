@@ -6,7 +6,8 @@ const ALLOWED_ORIGINS = new Set([
   "http://127.0.0.1:8788"
 ]);
 
-const MAX_HTML_BYTES = 1500000;
+// Large storefront pages can contain megabytes of scripts and catalog data.
+const MAX_HTML_BYTES = 8 * 1024 * 1024;
 const MAX_URL_LENGTH = 32768;
 const MAX_REQUEST_BYTES = 65536;
 const TIMEOUT_MS = 9000;
@@ -472,14 +473,8 @@ async function downloadHtml(start) {
       throw new Error("not-html");
     }
 
-    if (
-      Number(
-        response.headers.get("content-length") || 0
-      ) > MAX_HTML_BYTES
-    ) {
-      throw new Error("html-too-large");
-    }
-
+    // Content-Length may exceed our budget. Read a bounded prefix rather than
+    // discarding useful metadata before inspecting the response.
     if (!response.body) {
       throw new Error("empty-response");
     }
@@ -488,6 +483,7 @@ async function downloadHtml(start) {
     const chunks = [];
 
     let length = 0;
+    let truncated = false;
 
     try {
       while (true) {
@@ -495,13 +491,16 @@ async function downloadHtml(start) {
 
         if (done) break;
 
-        length += value.byteLength;
-
-        if (length > MAX_HTML_BYTES) {
+        const remaining = MAX_HTML_BYTES - length;
+        if (value.byteLength > remaining) {
+          if (remaining > 0) chunks.push(value.slice(0, remaining));
+          length += remaining;
+          truncated = true;
           await reader.cancel();
-          throw new Error("html-too-large");
+          break;
         }
 
+        length += value.byteLength;
         chunks.push(value);
       }
 
@@ -520,7 +519,8 @@ async function downloadHtml(start) {
 
     return {
       html: new TextDecoder().decode(bytes),
-      finalUrl: target.href
+      finalUrl: target.href,
+      truncated
     };
   }
 
@@ -569,7 +569,8 @@ export default {
         ok: true,
         service: "Migrandia Wishlist Metadata V3 TEST",
         universal: true,
-        version: 3
+        version: 3,
+        revision: '3.1'
       }, 200, origin);
     }
 
@@ -626,16 +627,26 @@ export default {
 
     // Extracción de información del producto
     try {
-      const { html, finalUrl } = await downloadHtml(target);
+      const { html, finalUrl, truncated } = await downloadHtml(target);
 
       if (/<title[^>]*>[^<]*(?:access denied|just a moment|captcha)/i.test(html) || /cf-chl-|id=["']challenge-form/i.test(html)) throw Error('store-restricted');
       const product = readProduct(html, finalUrl);
+      // An incomplete document cannot establish that later product data agrees.
+      // Keep only useful previews, never claim a complete extraction from a prefix.
+      if (truncated) {
+        if (!(product.name && product.image)) throw Error('html-too-large');
+        // Do not expose a potentially ambiguous price from an unfinished page.
+        product.price = '';
+        product.currency = '';
+        product.fieldsFound.price = false;
+      }
       const fields = ['name','image','price','currency'].filter(key => Boolean(product[key]));
-      const classification = fields.length === 4 ? 'complete' : fields.some(key=>key!=='currency') ? 'partial' : 'failed';
+      const classification = !truncated && fields.length === 4 ? 'complete' : fields.some(key=>key!=='currency') ? 'partial' : 'failed';
 
       return reply({
         ok: classification !== "failed",
         classification,
+        truncated,
         fields,
         url: finalUrl,
         product

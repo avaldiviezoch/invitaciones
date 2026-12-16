@@ -3466,3 +3466,6 @@ Si una discrepancia nueva aparece después de las protecciones del 30/09/2026, t
 - Pruebas ejecutables únicamente en proyecto de emulador `demo-mgd021-invitation-drafts`; CI pendiente. No se modificaron Rules publicadas, Firebase real, Auth, Storage, UI ni PROD.
 
 2026-12-15 — Entrega aislada V3 TEST: configuración wrangler.metadata-test.jsonc con flag global_fetch_strictly_public y limiter obligatorio; laboratorio tests/metadata-lab con lotes GET/POST, cancelación y exportación JSON. Guía completa workers/METADATA_TEST.md. Respaldo v2 cdf6390. Pruebas Worker 4/4, más 9 pruebas previas de transporte/publicación/UI; despliegue remoto y validación real pendientes. No se modificó endpoint frontend compartido ni producción.
+
+
+2026-12-15 — Wishlist V3.1: POST de producción para LG MS2536GIS devolvió HTTP 502 html-too-large. Se corrige el rechazo previo de Content-Length y se amplía la lectura acotada de HTML de 1.5 MB a 8 MiB; si el documento excede el límite, se cancela la lectura y se conserva nombre/imagen en una vista parcial, sin precio/moneda. Cinco pruebas del Worker aprobadas con respuestas simuladas, incluidas páginas grandes y rechazo HTTP 403. DEV y PROD ya consumen el mismo Worker V3 TEST; redespliegue y validación real pendientes. Sin cambios frontend, datos, Firebase, permisos ni otros Workers.
