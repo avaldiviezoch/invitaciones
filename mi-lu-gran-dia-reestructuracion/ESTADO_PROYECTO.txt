@@ -162,3 +162,6 @@ Extractor v2 recuperado/versionado; candidato v3 GET/POST y pruebas locales (12/
 2026-12-15 — V3 TEST desplegado por titular; integración POST preparada en rama PR #229. Health V3 verificado, pruebas reales bloqueadas HTTP 403/1010 en este entorno y CI anterior fallido. Desarrollo principal y producción sin publicar; pendiente QA y aprobación.
 
 2026-12-15 — Corrección CI: nueve assertions ancladas a versión 277 se convierten en verificación del módulo canónico y release mínimo. Se incorporan las pruebas aisladas de Wishlist al workflow seguro. Pendiente resultado del nuevo run y validación de tiendas reales.
+
+
+2026-12-15 — Wishlist V3.1: POST de producción para LG MS2536GIS devolvió HTTP 502 html-too-large. Se corrige el rechazo previo de Content-Length y se amplía la lectura acotada de HTML de 1.5 MB a 8 MiB; si el documento excede el límite, se cancela la lectura y se conserva nombre/imagen en una vista parcial, sin precio/moneda. Cinco pruebas del Worker aprobadas con respuestas simuladas, incluidas páginas grandes y rechazo HTTP 403. DEV y PROD ya consumen el mismo Worker V3 TEST; redespliegue y validación real pendientes. Sin cambios frontend, datos, Firebase, permisos ni otros Workers.

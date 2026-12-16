@@ -41,3 +41,42 @@ test('deployment fails closed without limiter and supports POST preflight',async
  const denied=await worker.fetch(new Request('https://test/api/product',{method:'OPTIONS',headers:{Origin:'https://evil.test'}}),{});
  assert.equal(denied.status,403);
 });
+
+test('large storefront HTML is read up to a bounded budget, preserving useful product previews', async () => {
+ const original=globalThis.fetch;
+ const url='https://www.lg.com/pe/microondas/microondas-sin-dorador/ms2536gis/';
+ const meta='<meta property="og:title" content="Microondas LG NeoChef"><meta property="og:image" content="https://www.lg.com/image.jpg"><meta property="product:price:amount" content="359"><meta property="product:price:currency" content="PEN">';
+ const limit=8*1024*1024;
+ const encoder=new TextEncoder();
+ let cancelled=false;
+ let format='full';
+ globalThis.fetch=async target=>{
+  if(String(target).startsWith('https://cloudflare-dns.com/'))return Response.json({Status:0,Answer:[{type:1,data:'93.184.216.34'}]});
+  if(format==='full') return new Response('<html>'+ ' '.repeat(2*1024*1024)+meta+'</html>',{headers:{'Content-Type':'text/html','Content-Length':String(2*1024*1024+meta.length+13)}});
+  if(format==='restricted') return new Response('Forbidden',{status:403});
+  const prefix=format==='oversize' ? meta : '<title>Shop</title>';
+  let sent=0;
+  const stream=new ReadableStream({
+   pull(controller){
+    sent++;
+    if(sent===1)controller.enqueue(encoder.encode(prefix));
+    else if(sent<=10)controller.enqueue(new Uint8Array(1024*1024).fill(32));
+    else controller.close();
+   },
+   cancel(){cancelled=true;}
+  });
+  return new Response(stream,{headers:{'Content-Type':'text/html','Content-Length':String(limit+2*1024*1024)}});
+ };
+ const call=()=>worker.fetch(new Request('https://worker.test/api/product',{method:'POST',headers:{Origin:'https://migrandiapp.com','Content-Type':'application/json'},body:JSON.stringify({url})}),{API_RATE_LIMIT:{limit:async()=>({success:true})}});
+ try{
+  let res=await call();let body=await res.json();
+  assert.equal(res.status,200);assert.equal(body.classification,'complete');assert.equal(body.truncated,false);assert.equal(body.product.price,'359.00');
+  format='oversize';
+  res=await call();body=await res.json();
+  assert.equal(res.status,200);assert.equal(body.classification,'partial');assert.equal(body.truncated,true);assert.equal(body.product.name,'Microondas LG NeoChef');assert.equal(body.product.price,'');assert.equal(body.product.fieldsFound.price,false);assert.equal(cancelled,true);
+  format='no-metadata';cancelled=false;
+  res=await call();assert.equal(res.status,502);assert.equal((await res.json()).error,'html-too-large');assert.equal(cancelled,true);
+  format='restricted';
+  res=await call();assert.equal(res.status,502);assert.equal((await res.json()).error,'store-http-403');
+ }finally{globalThis.fetch=original;}
+});

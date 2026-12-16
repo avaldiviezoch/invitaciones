@@ -3,7 +3,7 @@
 Archivo completo: `product-metadata.js` (ES module, sin dependencias externas).
 Configuración completa: `wrangler.metadata-test.jsonc`.
 Nombre exclusivo: `migrandia-product-metadata-v3-test`. No asignar rutas ni dominios de producción.
-Respaldo original v2: commit `cdf6390`, mismo archivo. Producción sigue usando su endpoint anterior.
+Respaldo original v2: commit `cdf6390`, mismo archivo. Tras fusionarse los PR #229 (DEV) y #583 (PROD), ambos frontends consultan este Worker. Cualquier redespliegue afecta ambos consumidores; no eliminar el Worker mientras sea utilizado.
 
 ## Configuración obligatoria
 
@@ -31,7 +31,7 @@ Alternativa Dashboard: crear Worker con ese nombre exacto; reemplazar todo el ar
 
 ## Comprobación
 
-Abrir https://migrandia-product-metadata-v3-test.avaldiviezoch.workers.dev/health y verificar version:3 y nombre V3 TEST. Esto solo prueba disponibilidad.
+Abrir https://migrandia-product-metadata-v3-test.avaldiviezoch.workers.dev/health y verificar version:3, revision:3.1 y nombre V3 TEST. Esto solo prueba disponibilidad.
 
 Desde la raíz de la aplicación:
 
@@ -49,7 +49,7 @@ La herramienta usa consultas secuenciales con pausas y permite cancelar. GET/POS
 
 DNS A/AAAA comprobado antes de cada fetch, rechazo de destinos privados y redirecciones peligrosas, flag de fetch público para no saltarse la frontera pública del runtime. El DNS preflight NO fija IP: la protección de enrutamiento depende de Cloudflare y su flag; no trasladar este código a otro runtime sin revisar SSRF. Los tests Node simulan DNS, no certifican la red efectiva de Cloudflare.
 
-Petición JSON 65536 bytes, URL funcional 32768 caracteres tras retirar publicidad conocida, HTML 1500000 bytes y tres redirecciones. Rate limit ausente falla cerrado. Se conserva variante/vendedor y codificación restante. Los límites son deliberados; no se garantiza que una lista pública pueda publicar un catálogo que exceda su propio límite agregado.
+Petición JSON 65536 bytes, URL funcional 32768 caracteres tras retirar publicidad conocida, HTML hasta 8 MiB de lectura y tres redirecciones. Se lee un prefijo acotado aunque Content-Length sea mayor; si se supera el presupuesto, se cancela la lectura y se devuelve una vista parcial solo cuando hay nombre e imagen, sin precio ni moneda para evitar conclusiones de un documento incompleto. Sin metadatos útiles, se mantiene html-too-large. Revisar CPU/latencia reales tras redesplegar. Rate limit ausente falla cerrado. Se conserva variante/vendedor y codificación restante. Los límites son deliberados; no se garantiza que una lista pública pueda publicar un catálogo que exceda su propio límite agregado.
 
 ## Costos
 
@@ -59,4 +59,4 @@ Fuentes: https://developers.cloudflare.com/workers/platform/pricing/ ; https://d
 
 ## Reversión
 
-Al ser independiente, detener las pruebas o eliminar exclusivamente v3-test revierte el experimento sin afectar al servicio compartido. No restaurar la v2 sobre producción como parte de este procedimiento. Registrar ID de versión y fecha tras desplegar para reproducir resultados. La misión integral continúa abierta.
+Como DEV y PROD consumen v3-test, no eliminarlo. Para revertir un redespliegue, restaurar la versión anterior de este mismo Worker registrada en Cloudflare. No modificar otros Workers ni Firebase. Registrar ID de versión y fecha tras desplegar para reproducir resultados. La misión integral continúa abierta.
