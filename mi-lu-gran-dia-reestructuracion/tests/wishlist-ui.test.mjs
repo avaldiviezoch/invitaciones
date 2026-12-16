@@ -52,3 +52,37 @@ test('manual save and editable extracted values, isolated at every required view
   }finally{await browser.close();}
 });
 
+
+
+test('product media keeps fixed proportions for portrait, landscape and missing images', async () => {
+  const browser=await chromium.launch({headless:true});
+  try{
+    const base=new URL('../',import.meta.url);
+    const cssRoot=new URL('src/modules/wishlist/',base);
+    const image=(w,h)=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><rect width="100%" height="100%" fill="gray"/></svg>');
+    const page=await browser.newPage();
+    for(const kind of ['internal','public']){
+      const css=await readFile(new URL(kind==='internal'?'wishlist.css':'public.css',cssRoot),'utf8');
+      const internal=kind==='internal';
+      const grid=internal?'wishlist-grid':'cards', card=internal?'wishlist-card':'gift-card', media=internal?'wishlist-card-media':'media', body=internal?'wishlist-card-body':'body';
+      const fixture=[`<img src="${image(200,3000)}" alt="Vertical">`,`<img src="${image(3000,200)}" alt="Horizontal">`,`<img src="${image(640,640)}" alt="Square">`,internal?`<img class="wishlist-default-image" src="${image(72,72)}" alt="Placeholder">`:'<span class="placeholder">♡</span>'].map(markup=>`<article class="${card}"><div class="${media}">${markup}</div><div class="${body}"><h3>Gift</h3><a href="#shop">Ver tienda</a></div></article>`).join('');
+      for(const width of [360,390,430,768,1024,1440]){
+        await page.setViewportSize({width,height:900});
+        await page.setContent(`<style>:root{--event-body-font:Arial;--event-background:white}body{margin:0}${css}</style><div class="${grid}">${fixture}</div>`);
+        for(const size of internal?['large','medium','compact','mini']:['public']){
+          await page.locator('.'+grid).evaluate((el,value)=>el.dataset.cardSize=value,size);
+          const measurements=await page.locator('.'+media).evaluateAll(els=>els.map(el=>{
+            const rect=el.getBoundingClientRect(),img=el.querySelector('img'),ir=img?.getBoundingClientRect();
+            return {width:rect.width,height:rect.height,imgWidth:ir?.width,imgHeight:ir?.height,fit:img?getComputedStyle(img).objectFit:null,cardHeight:el.parentElement.getBoundingClientRect().height};
+          }));
+          for(const value of measurements){
+            assert.ok(Math.abs(value.height-value.width)<2,JSON.stringify({kind,width,size,value}));
+            assert.ok(value.cardHeight<value.height+260,JSON.stringify({kind,width,size,value}));
+            if(value.fit){assert.equal(value.fit,'contain');assert.ok(value.imgWidth<=value.width+1&&value.imgHeight<=value.height+1);}
+          }
+        }
+      }
+    }
+    await page.close();
+  }finally{await browser.close();}
+});
