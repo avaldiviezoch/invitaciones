@@ -1,3 +1,8 @@
+## 2026-12-15 — QA de publicación: versión del dashboard y pruebas Wishlist
+
+- CI 198: 27 fallos por nueve assertions que exigían exactamente `inicio.js?v=277-20261012` en tres tamaños; 378 pasaron. Se preservan todas las comprobaciones funcionales y se comprueba un único script de módulo canónico con versión numérica >=277. No se omiten pruebas ni cambian datos.
+- CI seguro incorpora las pruebas aisladas de transporte, Worker, publicación con KV simulado y UI del Wishlist. Estado de ejecución GitHub pendiente del nuevo commit; la extracción real por tienda sigue requiriendo comprobación.
+
 ## 2026-12-15 — Candidato de integración DEV V3 TEST (PR abierto)
 
 - Ambos editores de Wishlist quedan preparados en rama del PR para POST JSON con el Worker aislado V3 TEST; importación versionada del transporte y mensajes correctos para extracción parcial/vacía. No modifica almacenamiento, permisos, IDs ni el Worker anterior. Reversión: restaurar el commit previo bbb6b65 del PR.

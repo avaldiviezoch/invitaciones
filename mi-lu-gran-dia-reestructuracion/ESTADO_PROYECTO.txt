@@ -160,3 +160,5 @@ Extractor v2 recuperado/versionado; candidato v3 GET/POST y pruebas locales (12/
 2026-12-15 — Entrega aislada V3 TEST: configuración wrangler.metadata-test.jsonc con flag global_fetch_strictly_public y limiter obligatorio; laboratorio tests/metadata-lab con lotes GET/POST, cancelación y exportación JSON. Guía completa workers/METADATA_TEST.md. Respaldo v2 cdf6390. Pruebas Worker 4/4, más 9 pruebas previas de transporte/publicación/UI; despliegue remoto y validación real pendientes. No se modificó endpoint frontend compartido ni producción.
 
 2026-12-15 — V3 TEST desplegado por titular; integración POST preparada en rama PR #229. Health V3 verificado, pruebas reales bloqueadas HTTP 403/1010 en este entorno y CI anterior fallido. Desarrollo principal y producción sin publicar; pendiente QA y aprobación.
+
+2026-12-15 — Corrección CI: nueve assertions ancladas a versión 277 se convierten en verificación del módulo canónico y release mínimo. Se incorporan las pruebas aisladas de Wishlist al workflow seguro. Pendiente resultado del nuevo run y validación de tiendas reales.
