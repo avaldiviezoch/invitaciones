@@ -1,3 +1,4 @@
+import { fetchProductMetadata } from '../../services/product-metadata.js?v=3-test';
 import { auth, authPersistenceReady } from '../../services/firebase-client.js';
 let planner;
 import { weddingCapabilities } from '../../core/app/permissions.js';
@@ -9,7 +10,8 @@ import {
 
 const STORAGE_KEY = 'planificador_bodas_wishlist_v1';
 const API = 'https://migrandia-wishlist-live-dev.avaldiviezoch.workers.dev';
-const META = 'https://migrandia-product-metadata-dev.avaldiviezoch.workers.dev/api/product';
+let analysisController=null, analysisEpoch=0;
+function cancelAnalysis(){analysisEpoch++;analysisController?.abort();analysisController=null;const button=$('editorAnalyze');if(button)button.disabled=false;}
 const $ = id => document.getElementById(id);
 const text = (id,value) => { const el=$(id); if(el)el.textContent=value; };
 let context=null, items=[], busy=false, unsubscribe=()=>{}, epoch=0, authUnsubscribe=()=>{};
@@ -178,6 +180,7 @@ function renderManage() {
   });
 }
 function openForm(item=null) {
+  cancelAnalysis();text('editorFormFeedback','');
   const form=$('editorForm');form.reset();
   $('editorItemId').value=item?.id||'';
   for(const key of ['url','name','shop','price','description','image']){
@@ -187,6 +190,7 @@ function openForm(item=null) {
   $('editorDialog').showModal();
 }
 async function activate(user) {
+  cancelAnalysis();
   const token=++epoch;unsubscribe();unsubscribe=()=>{};clearInterval(purchaseTimer);purchaseTimer=null;purchased.clear();publishedIds.clear();canonicalList='';purchaseOnline=false;resetting.clear();purchaseRead++;context=null;items=[];syncMode();
   onUpdated(null,{reset:true,activeMode});
   if(!user)return;
@@ -303,30 +307,36 @@ export function initWishlistPublicEditor(updated) {
     try{await signOut(auth);dialog.close();}
     catch { text('authFeedback','No se pudo cerrar sesión.'); }
   };
+  $('editorForm').elements.namedItem('url').addEventListener('input',cancelAnalysis);
+  $('editorDialog').addEventListener('close',cancelAnalysis);
   $('editorAnalyze').onclick=async()=>{
     const form=$('editorForm');
     const url=validUrl(form.elements.namedItem('url').value);
     if(!url){text('editorFormFeedback','Pega un enlace válido.');return;}
+    cancelAnalysis();
+    const generation=analysisEpoch, selectedEpoch=epoch;
+    const controller=new AbortController();analysisController=controller;
+    const initial=Object.fromEntries(['name','image','shop','description','price'].map(key=>[key,form.elements.namedItem(key).value]));
+    const current=()=>generation===analysisEpoch&&selectedEpoch===epoch&&validUrl(form.elements.namedItem('url').value)===url;
     const btn=$('editorAnalyze');btn.disabled=true;text('editorFormFeedback','Buscando datos del producto…');
     try{
-      const endpoint=new URL(META);endpoint.searchParams.set('url',url);
-      const resp=await fetch(endpoint,{headers:{Accept:'application/json'}});
-      const body=await resp.json();
-      if(!resp.ok||!body.ok)throw new Error('No se pudo completar el producto.');
-      const product=body.product||{};
+      const result=await fetchProductMetadata(url,{signal:controller.signal});
+      if(!current())return;
+      const product=result.product;
       for(const key of ['name','image','shop','description']){
         const field=form.elements.namedItem(key);
-        if(!field.value&&product[key])field.value=String(product[key]);
+        if(!field.value&&field.value===initial[key]&&product[key])field.value=String(product[key]);
       }
       const price=form.elements.namedItem('price');
-      if(!price.value&&product.price)price.value=[product.currency,product.price].filter(Boolean).join(' ');
-      text('editorFormFeedback','Datos encontrados. Revisa y guarda.');
-    }catch{ text('editorFormFeedback','No se encontraron datos automáticos. Puedes completarlos manualmente.'); }
-    finally{btn.disabled=false;}
+      if(!price.value&&price.value===initial.price&&product.price!=null)price.value=[product.currency,product.price].filter(Boolean).join(' ');
+      text('editorFormFeedback',result.classification==='empty'?'No se encontraron datos automáticos. Puedes completarlos manualmente.':result.partial?'Datos parciales. Revisa y completa los datos pendientes.':'Datos encontrados. Revisa y guarda.');
+    }catch{ if(!current())return; text('editorFormFeedback','No se encontraron datos automáticos. Puedes completarlos manualmente.'); }
+    finally{if(current()){btn.disabled=false;analysisController=null;}}
   };
   $('editorForm').onsubmit=e=>{
     e.preventDefault();
     if(!context||busy)return;
+    cancelAnalysis();
     const fd=new FormData(e.currentTarget);
     const url=validUrl(fd.get('url'));
     const name=String(fd.get('name')||'').trim();

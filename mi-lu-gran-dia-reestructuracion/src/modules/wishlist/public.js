@@ -104,7 +104,7 @@ async function purchase(giftId) {
   finally{purchasePending=false;if(generation===viewEpoch)render();}
 }
 // Authentication is initialized once, independently of link resolution.
-const authReady=import('./public-editor.js?v=15').then(editor=>{
+const authReady=import('./public-editor.js?v=16').then(editor=>{
   editor.initWishlistPublicEditor((gifts,options)=>{
     if(options?.reset){
       viewEpoch++;state.publishedIds.clear();

@@ -1,3 +1,40 @@
+## 2026-12-15 — QA de publicación: versión del dashboard y pruebas Wishlist
+
+- CI 198: 27 fallos por nueve assertions que exigían exactamente `inicio.js?v=277-20261012` en tres tamaños; 378 pasaron. Se preservan todas las comprobaciones funcionales y se comprueba un único script de módulo canónico con versión numérica >=277. No se omiten pruebas ni cambian datos.
+- CI seguro incorpora las pruebas aisladas de transporte, Worker, publicación con KV simulado y UI del Wishlist. Estado de ejecución GitHub pendiente del nuevo commit; la extracción real por tienda sigue requiriendo comprobación.
+
+## 2026-12-15 — Candidato de integración DEV V3 TEST (PR abierto)
+
+- Ambos editores de Wishlist quedan preparados en rama del PR para POST JSON con el Worker aislado V3 TEST; importación versionada del transporte y mensajes correctos para extracción parcial/vacía. No modifica almacenamiento, permisos, IDs ni el Worker anterior. Reversión: restaurar el commit previo bbb6b65 del PR.
+- Health remoto verificado (version:3); tres solicitudes de productos desde este entorno devolvieron HTTP 403/1010 antes de comprobar la extracción. No se atribuye al comercio ni se acredita extracción. CI MGD-008 de bbb6b65 falló con 27 pruebas, 378 pasaron. Pendiente revisión del entorno publicado, matriz real, CI y aprobación de pase. No fusionar a producción ni sustituir Workers compartidos hasta validar.
+
+## 2026-12-15 — Extractor recuperado: v2 y candidato v3, sin despliegue
+
+- Original adjunto v2 preservado en commit cdf6390; propietario único workers/product-metadata.js.
+- Candidato v3: GET/POST JSON, lectura acotada del cuerpo (65536 bytes), URL normalizada antes de límite funcional (32768 caracteres), conserva parámetros restantes sin recodificar, plazo compartido para descarga/redirecciones, cancelación de cuerpos redirigidos, validación DNS A/AAAA en cada salto, resultados complete/partial/failed y detección básica de páginas de desafío.
+- Selección por URL entre varios Products, sin usar automáticamente el primer recomendado ni AggregateOffer.lowPrice. Busca Products tipados en scripts application/json además de JSON-LD con recorrido acotado. No ejecuta JavaScript ni afirma cobertura de estados Next/Nuxt/VTEX no tipados.
+- Cliente preparado para método POST opcional; consumidores mantienen GET hasta verificar despliegue efectivo compatible. Sin cambio automático del servicio compartido.
+- 12 pruebas controladas aprobadas (incluye 3 del Worker: URLs largas, destinos privados, selección múltiple, paridad GET/POST y DNS privado). No equivalen a pruebas reales de tiendas ni a auditoría SSRF completa.
+- Pendientes de seguridad: validación DNS es preflight, no fija la resolución del fetch; riesgo residual de rebinding requiere evaluación de la plataforma antes de declarar listo para servicio universal. Rate limiter sigue opcional y requiere binding efectivo. Canonical, estados comerciales específicos, variantes/ofertas y pruebas editor público pendientes. Candidato todavía NO aprobado para reemplazar producción.
+
+## 2026-12-15 — Revisión PR #229: calidad y URL pública larga
+
+- Corregida clasificación por nombre, imagen HTTP(S), precio numérico no negativo y moneda ISO de tres letras: complete requiere los cuatro; nombre aislado es partial y objeto vacío es empty, aunque ok sea true. No acredita exactitud semántica del precio ni calidad de imagen: pendiente extractor efectivo.
+- Worker compartido de listas: retirado truncamiento silencioso a 2048; conserva URL hasta el límite existente de lista (62000). Petición global demasiado grande se rechaza, sin cambiar el catálogo anterior. Corrección local NO desplegada por impacto compartido PROD.
+- 9 pruebas aprobadas: 7 transporte/calidad, 1 publicación/lectura con KV y autorización simulados, 1 Chromium en seis tamaños con URL original mayor de 9000 preservada hasta adaptador de guardado. Editor público específico y respuestas obsoletas en navegador todavía pendientes.
+- GET permanece pendiente de sustituir tras recuperar backend real y comprobar POST/CORS, límites de bytes, DNS/SSRF y redirecciones. No se afirma mejora real en las seis tiendas prioritarias, todavía sin matriz probada.
+
+## 2026-12-15 — Wishlist: transporte compartido y respaldo manual (DEV, misión abierta)
+
+- Causas verificadas en frontend: dos consumidores con fetch independiente sin timeout; editor público sin invalidación al cambiar enlace/regalo/cuenta; módulo principal solo permitía editar campos ausentes.
+- Ambos consumidores usan `src/services/product-metadata.js`: plazo de 15 segundos, cancelación, respuesta parcial aprovechable y normalización exclusiva de parámetros publicitarios conocidos. Conserva variantes, vendedor y codificación de los parámetros restantes. GET legacy sigue vigente: POST requiere comprobar primero el contrato efectivo del Worker.
+- Módulo principal ofrece registro manual inmediato, edición de todos los campos e imagen opcional; conserva URL original e IDs y adaptador planner-cloud. Publicación pública tiene plazo de 12 segundos. No se cambiaron esquema ni compras ni se escribieron datos reales.
+- Pruebas: `node --test tests/product-metadata.test.mjs` (6/6); `node --test tests/wishlist-ui.test.mjs` (1/1, seis anchos 360/390/430/768/1024/1440, Chromium, red y persistencia simuladas). Sintaxis de los tres módulos y `git diff --check` correctos. No equivalen a QA autenticado ni validación de reglas desplegadas.
+- Auditoría comparativa: PROD conserva preferencias y cambios de presentación/publicación; DEV conserva restauración. No se copiaron versiones enteras ni se retiraron funcionalidades. Consolidación completa pendiente.
+- Acceso externo: consulta HTTP al extractor agotó 20 s desde este equipo; herramienta web tampoco pudo abrir el endpoint. Esto NO demuestra una caída global. No se halló fuente del extractor en árbol/historial Git de desarrollo consultado, credenciales locales de Wrangler en ubicaciones habituales ni integración Cloudflare en búsqueda de plugins.
+- Pendiente imprescindible: recuperar código/configuración efectivos del Worker compartido, auditar SSRF/DNS/CORS/límites y desplegar únicamente tras evaluar impacto. No se creó ni desplegó un sustituto sin conocer el contrato efectivo.
+- Misión integral NO cerrada: faltan matriz real de 3 productos por cada tienda crítica, tasas completa/parcial, repetición de pruebas, recuperación/versionado/backend, monitoreo y consolidación funcional. No se afirma 95 %, aprobación visual ni solución definitiva. Producción intacta; pase sujeto al flujo documentado.
+
 ## 2026-11-29 — DEV: habilitar compras en Wishlist autenticada V16
 
 - La vista de administración conserva los regalos de Firebase y obtiene del Worker el identificador canónico, estado de conexión y regalos publicados. Solo permite marcar productos publicados y disponibles; evita solicitudes simultáneas y refresca estados sin sustituir la lista privada.
@@ -3427,3 +3464,5 @@ Si una discrepancia nueva aparece después de las protecciones del 30/09/2026, t
 - PR #226 se confirma fusionado. Nueva matriz de Rules de laboratorio: revocar `editor→viewer→inactive` debe cortar escrituras y luego lecturas, sin alterar el documento persistido.
 - Un mismo usuario puede ser editor en evento A y viewer en B, sin heredar permisos de edición entre eventos; se verifica rechazo de accesos indebidos.
 - Pruebas ejecutables únicamente en proyecto de emulador `demo-mgd021-invitation-drafts`; CI pendiente. No se modificaron Rules publicadas, Firebase real, Auth, Storage, UI ni PROD.
+
+2026-12-15 — Entrega aislada V3 TEST: configuración wrangler.metadata-test.jsonc con flag global_fetch_strictly_public y limiter obligatorio; laboratorio tests/metadata-lab con lotes GET/POST, cancelación y exportación JSON. Guía completa workers/METADATA_TEST.md. Respaldo v2 cdf6390. Pruebas Worker 4/4, más 9 pruebas previas de transporte/publicación/UI; despliegue remoto y validación real pendientes. No se modificó endpoint frontend compartido ni producción.

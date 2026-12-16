@@ -148,3 +148,17 @@ HITO 2026-09-28 — KPIS DE PORTADA CONECTADOS:
 - Refresco al cambiar de boda, abrir la portada y tras migrandia:datachange.
 - Sin !important, sin cambios de esquema, reglas, Storage, Authentication, usuarios ni datos persistentes.
 
+
+
+2026-12-15 — WISHLIST (MISIÓN ABIERTA):
+Transporte frontend compartido, timeout, cancelación, campos editables y alta manual inmediata implementados en rama DEV. 6 pruebas de transporte y 1 prueba Chromium en seis anchos aprobadas con datos simulados. Falta recuperar/auditar Worker efectivo y completar matriz real de tiendas; no declarar solución integral ni pasar a PROD. Ver HISTORIAL_AVANCES.
+
+Revisión PR #229: clasificación complete/partial/empty corregida; truncamiento 2048 retirado del Worker de listas en código local, sin desplegar. 9 pruebas controladas aprobadas. Backend POST, editor público específico y matriz real siguen pendientes.
+
+Extractor v2 recuperado/versionado; candidato v3 GET/POST y pruebas locales (12/12). Sin despliegue compartido; revisión SSRF, adaptadores y matriz real pendientes.
+
+2026-12-15 — Entrega aislada V3 TEST: configuración wrangler.metadata-test.jsonc con flag global_fetch_strictly_public y limiter obligatorio; laboratorio tests/metadata-lab con lotes GET/POST, cancelación y exportación JSON. Guía completa workers/METADATA_TEST.md. Respaldo v2 cdf6390. Pruebas Worker 4/4, más 9 pruebas previas de transporte/publicación/UI; despliegue remoto y validación real pendientes. No se modificó endpoint frontend compartido ni producción.
+
+2026-12-15 — V3 TEST desplegado por titular; integración POST preparada en rama PR #229. Health V3 verificado, pruebas reales bloqueadas HTTP 403/1010 en este entorno y CI anterior fallido. Desarrollo principal y producción sin publicar; pendiente QA y aprobación.
+
+2026-12-15 — Corrección CI: nueve assertions ancladas a versión 277 se convierten en verificación del módulo canónico y release mínimo. Se incorporan las pruebas aisladas de Wishlist al workflow seguro. Pendiente resultado del nuevo run y validación de tiendas reales.

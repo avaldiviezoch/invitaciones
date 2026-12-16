@@ -1,0 +1,23 @@
+{
+  "name": "migrandia-product-metadata-v3-test",
+  "main": "product-metadata.js",
+  "compatibility_date": "2026-12-15",
+  "compatibility_flags": [
+    "global_fetch_strictly_public"
+  ],
+  "workers_dev": true,
+  "preview_urls": false,
+  "ratelimits": [
+    {
+      "name": "API_RATE_LIMIT",
+      "namespace_id": "310229",
+      "simple": {
+        "limit": 20,
+        "period": 60
+      }
+    }
+  ],
+  "observability": {
+    "enabled": false
+  }
+}

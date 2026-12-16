@@ -44,6 +44,9 @@ jobs:
           npm run test:e2e:fixture-preflight -- --list
           npm run test:e2e:fixture-switch -- --list
 
+      - name: Ejecutar pruebas aisladas del Wishlist
+        run: node --test tests/product-metadata.test.mjs tests/product-worker.test.mjs tests/wishlist-publication.test.mjs tests/wishlist-ui.test.mjs
+
       # Este job NO carga storage-state ni autenticación; nunca ejecuta suites fixture.
       - name: Ejecutar MGD-008A seguro
         run: npm run test:e2e:safe
