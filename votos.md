@@ -66,11 +66,11 @@ Por eso quiero prometerte esto.
 
 Prometo aprender de nuestras diferencias y no usarlas para alejarnos, sino para entendernos mejor.
 
-Prometo tener paciencia cuando las cosas se compliquen y no dejar que el orgullo nos gane.
+Prometo no dejar que caigamos en la monotonía, seguir buscando cosas nuevas que podamos hacer juntos y encontrar maneras de sorprendernos, aunque pasen los años.
 
-Prometo seguir sorprendiéndote aunque pasen los años, engreírte como tú me enseñaste a mí y seguir buscando aventuras que nos hagan reír como hoy.
+Prometo seguir engriéndote como tú me enseñaste a mí, acompañarte en tus locuras y buscar siempre alguna excusa para reírnos juntos.
 
-Y prometo no olvidar nunca que estamos del mismo lado, que tu felicidad también es la mía y que elegí caminar contigo todos los días.
+Prometo nunca dar por sentado que te tengo a mi lado. Porque el amor no se mantiene solo por los años, sino por lo que seguimos haciendo el uno por el otro.
 
 ## Final — Siempre contigo
 
