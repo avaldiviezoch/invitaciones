@@ -3469,3 +3469,6 @@ Si una discrepancia nueva aparece después de las protecciones del 30/09/2026, t
 
 
 2026-12-15 — Wishlist V3.1: POST de producción para LG MS2536GIS devolvió HTTP 502 html-too-large. Se corrige el rechazo previo de Content-Length y se amplía la lectura acotada de HTML de 1.5 MB a 8 MiB; si el documento excede el límite, se cancela la lectura y se conserva nombre/imagen en una vista parcial, sin precio/moneda. Cinco pruebas del Worker aprobadas con respuestas simuladas, incluidas páginas grandes y rechazo HTTP 403. DEV y PROD ya consumen el mismo Worker V3 TEST; redespliegue y validación real pendientes. Sin cambios frontend, datos, Firebase, permisos ni otros Workers.
+
+
+2026-12-15 — Wishlist: el titular confirmó extracción real de LG (V3.1) y reportó tarjetas desproporcionadas con imágenes verticales. Se corrige solo CSS de ambas vistas con un área cuadrada responsive y object-fit:contain; la imagen queda fuera del cálculo de alto de la tarjeta, incluso con recursos extremos. Se versionan las hojas de estilo en las tres entradas HTML. No se cambian compras, preferencias, enlaces, datos, Firebase ni Worker. Regresión visual automatizada con proporciones extremas y seis anchos preparada en DEV; pendiente CI (Chromium local no disponible) y revisión de publicación.

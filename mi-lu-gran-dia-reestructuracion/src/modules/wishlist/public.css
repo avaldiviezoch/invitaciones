@@ -13,8 +13,8 @@ header p{max-width:430px;margin:15px auto 0;color:#817b78;font-size:13px;line-he
 .toolbar span{font-size:12px;color:#858087}
 .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 article{background:#fff;border:1px solid #e8e2df;border-radius:17px;overflow:hidden;box-shadow:0 6px 22px #38342e0a}
-.media{aspect-ratio:4/3;display:grid;place-items:center;background:#f2f0ed;overflow:hidden}
-.media img{width:100%;height:100%;object-fit:contain}
+.media{position:relative;width:100%;aspect-ratio:1/1;min-width:0;min-height:0;display:grid;place-items:center;background:#f2f0ed;overflow:hidden}
+.media img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
 .placeholder{color:#b47c88;font:48px Georgia,serif}
 .body{padding:16px;display:flex;flex-direction:column;gap:9px}
 .shop{color:#a47a85;font-size:10px;letter-spacing:.08em;font-weight:800;text-transform:uppercase}
